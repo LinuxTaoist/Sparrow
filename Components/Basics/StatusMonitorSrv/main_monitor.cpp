@@ -17,7 +17,7 @@
 
 #define LOG_TAG "MainMonitor"
 
-SPR_ENTRY(
+SPR_MAIN(
     SPR_LOGI("Main start!\n");
     StatusMonitorManager monitorMgr;
     monitorMgr.Initialize();

@@ -17,7 +17,7 @@
 
 #define LOG_TAG "MainProper"
 
-SPR_ENTRY(
+SPR_MAIN(
     SPR_LOGI("Main start!\n");
     PropertyManager* pProperM = PropertyManager::GetInstance();
     pProperM->Initialize();

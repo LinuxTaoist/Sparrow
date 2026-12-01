@@ -23,7 +23,7 @@ using namespace InternalDefs;
 #define LOG_TAG "MainTime"
 #define TTP(ID, TEXT) SprTimeTrace::GetInstance()->TimeTracePoint(ID, TEXT)
 
-SPR_ENTRY(
+SPR_MAIN(
     SPR_LOGI("Main start!\n");
 
     TTP(8, "pSystemTimer->Initialize()");

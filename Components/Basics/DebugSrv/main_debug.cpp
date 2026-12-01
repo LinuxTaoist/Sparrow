@@ -17,7 +17,7 @@
 
 #define LOG_TAG "MainDebug"
 
-SPR_ENTRY(
+SPR_MAIN(
     SPR_LOGI("Main start!\n");
     DebugModule theDebugModule;
     theDebugModule.Initialize();

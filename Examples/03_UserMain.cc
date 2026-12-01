@@ -12,6 +12,6 @@
 #include <stdio.h>
 #include "SprMainInterface.h"
 
-SPR_ENTRY(
+SPR_MAIN(
     printf("test user entry\n");
 );

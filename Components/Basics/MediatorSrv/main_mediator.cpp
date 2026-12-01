@@ -18,7 +18,7 @@
 
 #define LOG_TAG "MainMediator"
 
-SPR_ENTRY(
+SPR_MAIN(
     SPR_LOGI("Main start!\n");
     SprMediator* pMedObj = SprMediator::GetInstance();
     SprMediatorHub theMediatorHub(SRV_NAME_MEDIATOR, pMedObj);

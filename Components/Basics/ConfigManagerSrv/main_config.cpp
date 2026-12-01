@@ -17,7 +17,7 @@
 
 #define LOG_TAG "MainConfig"
 
-SPR_ENTRY(
+SPR_MAIN(
     SPR_LOGI("Main start!\n");
     ConfigManager theConfigManager;
     theConfigManager.Init();

@@ -17,7 +17,7 @@
 
 #define LOG_TAG "MainPower"
 
-SPR_ENTRY(
+SPR_MAIN(
     SPR_LOGI("Main start!\n");
     PowerManager thePowerManager;
     thePowerManager.Initialize();

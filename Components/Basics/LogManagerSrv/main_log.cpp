@@ -13,7 +13,7 @@
 #include "LogManager.h"
 #include "SprMainInterface.h"
 
-SPR_ENTRY(
+SPR_MAIN(
     LogManager theLogManager;
     theLogManager.Init();
 

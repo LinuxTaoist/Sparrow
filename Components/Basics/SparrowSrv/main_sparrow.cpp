@@ -15,7 +15,7 @@
 
 #define LOG_TAG "MainSparrow"
 
-SPR_ENTRY(
+SPR_MAIN(
     SPR_LOGI("Main start!\n");
     SprSystem::GetInstance()->Init();
 );

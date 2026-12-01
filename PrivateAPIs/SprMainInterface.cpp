@@ -31,12 +31,12 @@ void SprRunEventLoop() {
     SprEpollSchedule::GetInstance()->EpollLoop();
 }
 
-static void SPR_ENTRY_IMPLEMENT_CHECK() {
-    NOT_IMPLEMENT_SPR_ENTRY();
+static void SPR_MAIN_IMPLEMENT_CHECK() {
+    NOT_IMPLEMENT_SPR_MAIN();
 }
 
 int main(int argc, const char* argv[]) {
-    SPR_ENTRY_IMPLEMENT_CHECK();
+    SPR_MAIN_IMPLEMENT_CHECK();
 
     GeneralUtils::InitSignalHandler([](int signum) {
         SPR_LOGI("Receive signal: %d!\n", signum);
