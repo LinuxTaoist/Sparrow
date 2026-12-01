@@ -42,9 +42,14 @@ std::string MakeUniqueNamespace(const char* base) {
 class TestConfigApi : public ::testing::Test {
 public:
     static void SetUpTestCase() {
-        ASSERT_TRUE(WaitFile("/tmp/bindermanagersrv", 3000));
         ASSERT_TRUE(WaitFile("/tmp/configmanagersrv", 3000));
         usleep(200 * 1000);
+    }
+
+    void SetUp() override {
+        Config* cfg = Config::GetInstance();
+        ASSERT_TRUE(cfg != nullptr);
+        ASSERT_EQ(cfg->Init(), 0);
     }
 
     void TearDown() override {
@@ -59,6 +64,8 @@ public:
                 (void)cfg->DeleteValue(mNamespace, key, scope, revision);
             }
         }
+
+        (void)cfg->Deinit();
     }
 
     void SetNamespace(const std::string& nameSpace) {

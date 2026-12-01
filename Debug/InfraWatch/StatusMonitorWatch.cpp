@@ -28,6 +28,20 @@ StatusMonitorWatch& StatusMonitorWatch::GetInstance() {
     return instance;
 }
 
+void StatusMonitorWatch::SetUp() {
+    StatusMonitorInterface* pStatusMonitor = StatusMonitorInterface::GetInstance();
+    if (pStatusMonitor == nullptr || pStatusMonitor->Init() != 0) {
+        SPR_LOG("StatusMonitor init failed!\n");
+    }
+}
+
+void StatusMonitorWatch::TearDown() {
+    StatusMonitorInterface* pStatusMonitor = StatusMonitorInterface::GetInstance();
+    if (pStatusMonitor != nullptr) {
+        (void)pStatusMonitor->Deinit();
+    }
+}
+
 void StatusMonitorWatch::Usage() {
     InfraWatch::ClearScreen();
     SPR_LOG("===============================  Status Monitor  ================================\n"
@@ -79,8 +93,14 @@ void StatusMonitorWatch::PrintEvents(const std::vector<StatusEvent>& events) {
 }
 
 int StatusMonitorWatch::HandleGetAllEvents() {
+    StatusMonitorInterface* pStatusMonitor = StatusMonitorInterface::GetInstance();
+    if (pStatusMonitor == nullptr) {
+        SPR_LOG("StatusMonitor instance is nullptr!\n");
+        return -1;
+    }
+
     std::vector<StatusEvent> events;
-    int ret = StatusMonitorInterface::GetInstance()->GetAllEvents(events);
+    int ret = pStatusMonitor->GetAllEvents(events);
     if (ret != ERR_GENERAL_SUCCESS) {
         SPR_LOG("GetAllEvents failed!\n");
         return -1;
@@ -92,6 +112,12 @@ int StatusMonitorWatch::HandleGetAllEvents() {
 }
 
 int StatusMonitorWatch::HandleGetEvent() {
+    StatusMonitorInterface* pStatusMonitor = StatusMonitorInterface::GetInstance();
+    if (pStatusMonitor == nullptr) {
+        SPR_LOG("StatusMonitor instance is nullptr!\n");
+        return -1;
+    }
+
     std::string line;
     std::string extra;
     int32_t moduleID = 0;
@@ -113,7 +139,7 @@ int StatusMonitorWatch::HandleGetEvent() {
     }
 
     std::vector<StatusEvent> events;
-    int ret = StatusMonitorInterface::GetInstance()->GetEvent(events, moduleID, level, errCode);
+    int ret = pStatusMonitor->GetEvent(events, moduleID, level, errCode);
     if (ret != ERR_GENERAL_SUCCESS) {
         SPR_LOG("GetEvent failed!\n");
         return -1;

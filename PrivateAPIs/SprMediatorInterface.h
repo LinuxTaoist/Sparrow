@@ -26,6 +26,9 @@ public:
      */
     static SprMediatorInterface* GetInstance();
 
+    int Init();
+    int Deinit();
+
     /**
      * @brief  Get the all message queue of all modules
      *

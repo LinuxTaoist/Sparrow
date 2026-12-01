@@ -28,6 +28,20 @@ public:
     static StatusMonitorInterface* GetInstance();
 
     /**
+     * @brief  Initialize StatusMonitor interface
+     *
+     * @return 0 if success, -1 if failed
+     */
+    int Init();
+
+    /**
+     * @brief  Uninitialize StatusMonitor interface
+     *
+     * @return 0 if success, -1 if failed
+     */
+    int Deinit();
+
+    /**
      * @brief  Get all status events
      *
      * @param events Output event list

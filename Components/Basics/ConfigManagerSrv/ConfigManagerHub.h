@@ -14,17 +14,22 @@
 
 #include <string>
 #include "ConfigManager.h"
-#include "BinderHub.h"
+#include "BinderInterface.h"
 
-class ConfigManagerHub : public BinderHub {
+class ConfigManagerHub : public BinderInterface {
 public:
     ConfigManagerHub(const std::string& srvName, ConfigManager* pManager);
     ~ConfigManagerHub() override;
 
-    void handleCmd(const std::shared_ptr<Parcel>& pReqParcel,
-                   const std::shared_ptr<Parcel>& pRspParcel, int32_t cmd) override;
+    int32_t OnTransact(Parcel& data, Parcel& reply) override;
+    int32_t InitializeHub();
+    int32_t DestroyHub();
 
 private:
+    void RegisterBinderLog();
+
+private:
+    std::string mSrvName;
     ConfigManager* mConfigManager;
 };
 

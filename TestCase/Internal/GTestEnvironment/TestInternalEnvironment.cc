@@ -28,7 +28,6 @@ constexpr const char* kInitConfigFile = "init.conf";
 constexpr const char* kServiceManagerName = "servicemanagersrv";
 constexpr const char* kLogManagerName = "logmanagersrv";
 constexpr const char* kRuntimeLogPath = "/tmp/sprlog_test_runtime.log";
-constexpr const char* kBinderReadyPath = "/tmp/bindermanagersrv";
 constexpr const char* kConfigReadyPath = "/tmp/configmanagersrv";
 constexpr const char* kTestLogFileName = "test_internal.log";
 constexpr const char* kTestPackFileName = "test_internal";
@@ -245,7 +244,6 @@ bool ResetSprLogTestEnvironmentImpl() {
         && WaitForProcessState(kServiceManagerName, true, 20)
         && WaitForProcessState(kLogManagerName, true, 20)
         && WaitForProcessStates(serviceNames, true, 20)
-        && WaitForFile(kBinderReadyPath, 5)
         && WaitForFile(kConfigReadyPath, 5)
         && (usleep(500000), true);
 }
@@ -313,7 +311,6 @@ bool PrepareSprLogTestEnvironment() {
         && WaitForProcessState(kServiceManagerName, true, 20)
         && WaitForProcessState(kLogManagerName, true, 20)
         && WaitForProcessStates(serviceNames, true, 20)
-        && WaitForFile(kBinderReadyPath, 5)
         && WaitForFile(kConfigReadyPath, 5)
         && (usleep(500000), true);
 }

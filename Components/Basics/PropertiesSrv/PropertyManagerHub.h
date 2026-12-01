@@ -14,16 +14,22 @@
 
 #include <string>
 #include "PropertyManager.h"
-#include "BinderHub.h"
+#include "BinderInterface.h"
 
-class PropertyManagerHub : public BinderHub {
+class PropertyManagerHub : public BinderInterface {
 public:
     PropertyManagerHub(const std::string& srvName, PropertyManager* powerManager);
     ~PropertyManagerHub() override;
 
-    void handleCmd(const std::shared_ptr<Parcel>& pReqParcel, const std::shared_ptr<Parcel>& pRspParcel, int cmd);
+    int32_t OnTransact(Parcel& data, Parcel& reply) override;
+    int32_t InitializeHub();
+    int32_t DestroyHub();
 
 private:
+    void RegisterBinderLog();
+
+private:
+    std::string mSrvName;
     PropertyManager* mPropertyManager;
 };
 

@@ -21,6 +21,20 @@ MediatorWatch& MediatorWatch::GetInstance() {
     return instance;
 }
 
+void MediatorWatch::SetUp() {
+    SprMediatorInterface* pMediator = SprMediatorInterface::GetInstance();
+    if (pMediator == nullptr || pMediator->Init() != 0) {
+        SPR_LOG("Mediator init failed\n");
+    }
+}
+
+void MediatorWatch::TearDown() {
+    SprMediatorInterface* pMediator = SprMediatorInterface::GetInstance();
+    if (pMediator != nullptr) {
+        (void)pMediator->Deinit();
+    }
+}
+
 void MediatorWatch::Usage() {
     ShowMQStatus();
     SPR_LOG("Press 'S' to query signal\n");
@@ -54,7 +68,13 @@ char MediatorWatch::ShowSignalName() {
     SPR_LOG("- Input sig id: ");
     int sig = 0;
     InfraWatch::ReadIntFromUserInput(sig);
-    SPR_LOG("- Signal %d -> %s\n", sig, SprMediatorInterface::GetInstance()->GetSigalName(sig).c_str());
+    SprMediatorInterface* pMediator = SprMediatorInterface::GetInstance();
+    if (pMediator == nullptr) {
+        SPR_LOG("- Mediator instance is nullptr\n");
+        return -1;
+    }
+
+    SPR_LOG("- Signal %d -> %s\n", sig, pMediator->GetSigalName(sig).c_str());
     SPR_LOG("----------------------------------------------------------------------------------------------------\n");
     SPR_LOG("Press 'S' continue \n");
     return 0;
@@ -62,7 +82,13 @@ char MediatorWatch::ShowSignalName() {
 
 char MediatorWatch::ShowMQStatus() {
     std::vector<SMQueueDetails> mqAttrVec;
-    SprMediatorInterface::GetInstance()->GetAllMQStatus(mqAttrVec);
+    SprMediatorInterface* pMediator = SprMediatorInterface::GetInstance();
+    if (pMediator == nullptr) {
+        SPR_LOG("Mediator instance is nullptr\n");
+        return -1;
+    }
+
+    pMediator->GetAllMQStatus(mqAttrVec);
 
     InfraWatch::ClearScreen();
     SPR_LOG("                                   Show All Message Queues                                          \n");

@@ -22,6 +22,8 @@ protected:
     BaseWatch() = default;
     virtual ~BaseWatch() = default;
 
+    virtual void SetUp();
+    virtual void TearDown();
     virtual void Usage() = 0;
     virtual void Menu(char input) = 0;
 };

@@ -2,7 +2,7 @@
  *---------------------------------------------------------------------------------------------------------------------
  *  @copyright Copyright (c) 2022  <dx_65535@163.com>.
  *
- *  @file       : Parcel.cpp
+ *  @file       : ShmMailbox.cpp
  *  @author     : Xiang.D (dx_65535@163.com)
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
@@ -16,11 +16,11 @@
 #include <errno.h>
 #include <string.h>
 #include <arpa/inet.h>
-#include "Parcel.h"
+#include "ShmMailbox.h"
 
 #define SPR_LOG(fmt, args...)   printf(fmt, ##args)
-#define SPR_LOGD(fmt, args...)  printf("%4d Parcel D: [%c] " fmt, __LINE__, mMaster ? 'm' : 's', ##args)
-#define SPR_LOGE(fmt, args...)  printf("%4d Parcel E: [%c] " fmt, __LINE__, mMaster ? 'm' : 's', ##args)
+#define SPR_LOGD(fmt, args...)  printf("%4d ShmMailbox D: [%c] " fmt, __LINE__, mMaster ? 'm' : 's', ##args)
+#define SPR_LOGE(fmt, args...)  printf("%4d ShmMailbox E: [%c] " fmt, __LINE__, mMaster ? 'm' : 's', ##args)
 
 typedef  uint16_t       NODE_LENGTH_T;
 
@@ -34,7 +34,7 @@ const int ERR_PARCEL_WRITE_FAILED   = -303;
 const int ERR_PARCEL_READ_FAILED    = -304;
 const int SHM_MAX_SIZE              = 10 * 1024;    // 10KB
 
-Parcel::Parcel(const std::string& path, int key, bool master) : mMaster(master), mShmKey(key), mShmPath(path) {
+ShmMailbox::ShmMailbox(const std::string& path, int key, bool master) : mMaster(master), mShmKey(key), mShmPath(path) {
     mRingBuffer = new (std::nothrow)SharedRingBuffer(std::string(SHM_ROOT_PATH) + path, SHM_MAX_SIZE);
     if (mRingBuffer == nullptr) {
         SPR_LOGE("mRingBuffer is nullptr!\n");
@@ -46,7 +46,7 @@ Parcel::Parcel(const std::string& path, int key, bool master) : mMaster(master),
     }
 }
 
-Parcel::~Parcel() {
+ShmMailbox::~ShmMailbox() {
     if (SEM_FAILED != mSem) {
         if (sem_close(mSem) != 0) {
             SPR_LOGE("sem_close failed! (%s)\n", strerror(errno));
@@ -67,7 +67,7 @@ Parcel::~Parcel() {
     }
 }
 
-int Parcel::WriteBool(bool value) {
+int ShmMailbox::WriteBool(bool value) {
     NODE_LENGTH_T len = sizeof(value);
     if (ERR_PARCEL_SUCCESS != mRingBuffer->Write(&len, sizeof(NODE_LENGTH_T)) ) {
         return ERR_PARCEL_WRITE_FAILED;
@@ -81,7 +81,7 @@ int Parcel::WriteBool(bool value) {
     return ERR_PARCEL_SUCCESS;
 }
 
-int Parcel::ReadBool(bool& value) {
+int ShmMailbox::ReadBool(bool& value) {
     NODE_LENGTH_T len = 0;
     if (ERR_PARCEL_SUCCESS != mRingBuffer->Read(&len, sizeof(NODE_LENGTH_T))) {
         return ERR_PARCEL_READ_FAILED;
@@ -96,7 +96,7 @@ int Parcel::ReadBool(bool& value) {
     return ERR_PARCEL_SUCCESS;
 }
 
-int Parcel::WriteInt(int value) {
+int ShmMailbox::WriteInt(int value) {
     int netValue = htonl(value);
     NODE_LENGTH_T len = sizeof(netValue);
     if (ERR_PARCEL_SUCCESS != mRingBuffer->Write(&len, sizeof(NODE_LENGTH_T))) {
@@ -111,7 +111,7 @@ int Parcel::WriteInt(int value) {
     return ERR_PARCEL_SUCCESS;
 }
 
-int Parcel::ReadInt(int& value) {
+int ShmMailbox::ReadInt(int& value) {
     NODE_LENGTH_T len = 0;
     if (ERR_PARCEL_SUCCESS != mRingBuffer->Read(&len, sizeof(NODE_LENGTH_T))) {
         return ERR_PARCEL_READ_FAILED;
@@ -129,7 +129,7 @@ int Parcel::ReadInt(int& value) {
     return ERR_PARCEL_SUCCESS;
 }
 
-int Parcel::WriteString(const std::string& value) {
+int ShmMailbox::WriteString(const std::string& value) {
     NODE_LENGTH_T len = value.length();
     if (ERR_PARCEL_SUCCESS != mRingBuffer->Write(&len, sizeof(NODE_LENGTH_T))) {
         SPR_LOGE("Write string len failed!\n");
@@ -148,7 +148,7 @@ int Parcel::WriteString(const std::string& value) {
     return ERR_PARCEL_SUCCESS;
 }
 
-int Parcel::ReadString(std::string& value) {
+int ShmMailbox::ReadString(std::string& value) {
     int ret = 0;
     NODE_LENGTH_T len = 0;
 
@@ -173,7 +173,7 @@ int Parcel::ReadString(std::string& value) {
     return ERR_PARCEL_SUCCESS;
 }
 
-int Parcel::WriteData(void* data, int size) {
+int ShmMailbox::WriteData(void* data, int size) {
     if (!IsReady() || data == nullptr || size <= 0 ||
         static_cast<size_t>(size) > std::numeric_limits<NODE_LENGTH_T>::max()) {
         return ERR_PARCEL_WRITE_FAILED;
@@ -191,11 +191,11 @@ int Parcel::WriteData(void* data, int size) {
     return ERR_PARCEL_SUCCESS;
 }
 
-int Parcel::ReadData(void* data, int& size) {
+int ShmMailbox::ReadData(void* data, int& size) {
     return ReadData(data, size, std::numeric_limits<NODE_LENGTH_T>::max());
 }
 
-int Parcel::ReadData(void* data, int& size, int capacity) {
+int ShmMailbox::ReadData(void* data, int& size, int capacity) {
     if (!IsReady() || data == nullptr || capacity <= 0) {
         return ERR_PARCEL_READ_FAILED;
     }
@@ -215,7 +215,7 @@ int Parcel::ReadData(void* data, int& size, int capacity) {
     return ERR_PARCEL_SUCCESS;
 }
 
-int Parcel::Wait() {
+int ShmMailbox::Wait() {
     while (!mRingBuffer->IsReadable()) {
         if (sem_wait(mSem) != 0) {
             SPR_LOGE("sem_wait failed! (%s)\n", strerror(errno));
@@ -226,7 +226,7 @@ int Parcel::Wait() {
     return ERR_PARCEL_SUCCESS;
 }
 
-int Parcel::TimedWait(int timeout) {
+int ShmMailbox::TimedWait(int timeout) {
     while (!mRingBuffer->IsReadable()) {
         struct timespec ts;
         if (clock_gettime(CLOCK_REALTIME, &ts) != 0) {
@@ -252,7 +252,7 @@ int Parcel::TimedWait(int timeout) {
     return ERR_PARCEL_SUCCESS;
 }
 
-int Parcel::Post() {
+int ShmMailbox::Post() {
     if (sem_post(mSem) != 0) {
         SPR_LOGE("sem_post failed! (%s)\n", strerror(errno));
         return ERR_PARCEL_POST_FAILED;
@@ -261,6 +261,6 @@ int Parcel::Post() {
     return ERR_PARCEL_SUCCESS;
 }
 
-bool Parcel::IsReady() const {
+bool ShmMailbox::IsReady() const {
     return mRingBuffer != nullptr && mRingBuffer->IsEnabled() && mSem != SEM_FAILED;
 }

@@ -14,16 +14,22 @@
 
 #include <string>
 #include "PowerManager.h"
-#include "BinderHub.h"
+#include "BinderInterface.h"
 
-class PowerManagerHub : public BinderHub {
+class PowerManagerHub : public BinderInterface {
 public:
     PowerManagerHub(const std::string& srvName, PowerManager* powerManager);
     ~PowerManagerHub() override;
 
-    void handleCmd(const std::shared_ptr<Parcel>& pReqParcel, const std::shared_ptr<Parcel>& pRspParcel, int cmd) override;
+    int32_t OnTransact(Parcel& data, Parcel& reply) override;
+    int32_t InitializeHub();
+    int32_t DestroyHub();
 
 private:
+    void RegisterBinderLog();
+
+private:
+    std::string mSrvName;
     PowerManager* mPowerManager;
 };
 

@@ -12,6 +12,8 @@
 #ifndef __POWER_MANAGER_INTERFACE_H__
 #define __POWER_MANAGER_INTERFACE_H__
 
+using CallbackType = void (*)(int32_t eventID, void* data, int32_t size);
+
 class PowerManagerInterface {
 public:
     /**
@@ -20,6 +22,20 @@ public:
      * @return  Single instance of PowerManagerInterface
      */
     static PowerManagerInterface* GetInstance();
+
+    /**
+     * @brief  Initialize PowerManagerInterface
+     *
+     * @return  0 if success, -1 if failed
+     */
+    int Init();
+
+    /**
+     * @brief  Uninitialize PowerManagerInterface
+     *
+     * @return  0 if success, -1 if failed
+     */
+    int Deinit();
 
     /**
      * @brief  Trigger power on
@@ -41,7 +57,7 @@ public:
      * @param callback
      * @return int
      */
-    int RegisterCallback(void (*callback)(int32_t eventID, void* data, int32_t size));
+    int RegisterCallback(const CallbackType& callback);
 
     /**
      * @brief  Unregister callback function
@@ -49,7 +65,7 @@ public:
      * @param callback
      * @return int
      */
-    int UnRegisterCallback();
+    int UnRegisterCallback(const CallbackType& callback);
 
 private:
     /**

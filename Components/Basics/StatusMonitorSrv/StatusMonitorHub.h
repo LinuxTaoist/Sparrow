@@ -14,16 +14,22 @@
 
 #include <string>
 #include "StatusMonitorManager.h"
-#include "BinderHub.h"
+#include "BinderInterface.h"
 
-class StatusMonitorHub : public BinderHub {
+class StatusMonitorHub : public BinderInterface {
 public:
     StatusMonitorHub(const std::string& srvName, StatusMonitorManager* statusMonitorManager);
     ~StatusMonitorHub() override;
 
-    void handleCmd(const std::shared_ptr<Parcel>& pReqParcel, const std::shared_ptr<Parcel>& pRspParcel, int cmd) override;
+    int32_t OnTransact(Parcel& data, Parcel& reply) override;
+    int32_t InitializeHub();
+    int32_t DestroyHub();
 
 private:
+    void RegisterBinderLog();
+
+private:
+    std::string mSrvName;
     StatusMonitorManager* mStatusMonitorManager;
 };
 

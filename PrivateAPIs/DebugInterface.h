@@ -18,6 +18,9 @@ class DebugInterface {
 public:
     static DebugInterface* GetInstance();
 
+    int Init();
+    int Deinit();
+
     int AddTimerInOneSec();
     int DelTimerInOneSec();
     int AddCustomTimer(uint32_t RepeatTimes, int32_t DelayInMilliSec, int32_t IntervalInMilliSec);

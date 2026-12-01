@@ -12,7 +12,6 @@ set(HAL_FAMILY "Default")
 # 启用方法：
 #   - 修改路径： 当前文件
 #   - 修改方式： 增加/删除对应行的注释符号(#)
-list(APPEND BASIC_MODULES BinderManagerSrv)
 list(APPEND BASIC_MODULES ConfigManagerSrv)
 list(APPEND BASIC_MODULES DebugSrv)
 list(APPEND BASIC_MODULES LogManagerSrv)

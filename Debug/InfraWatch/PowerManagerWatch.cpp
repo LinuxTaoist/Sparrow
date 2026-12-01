@@ -16,19 +16,31 @@
 
 #define SPR_LOG(fmt, args...)  printf(fmt, ##args)
 
+static void OnPowerManagerEvent(int32_t eventID, void* data, int32_t size) {
+    SPR_LOG("Recv eventId: %d\n", eventID);
+}
+
 PowerManagerWatch& PowerManagerWatch::GetInstance() {
     static PowerManagerWatch instance;
     return instance;
+}
+
+void PowerManagerWatch::SetUp() {
+    PowerManagerInterface::GetInstance()->Init();
+    PowerManagerInterface::GetInstance()->RegisterCallback(OnPowerManagerEvent);
+}
+
+void PowerManagerWatch::TearDown() {
+    PowerManagerInterface::GetInstance()->UnRegisterCallback(OnPowerManagerEvent);
+    PowerManagerInterface::GetInstance()->Deinit();
 }
 
 void PowerManagerWatch::Usage() {
     InfraWatch::ClearScreen();
     SPR_LOG("================================  Power Manager  ================================\n"
             "\n"
-            "    1. PowerOn \n"
+            "    1. PowerOn  \n"
             "    2. PowerOff \n"
-            "    3. Register callback\n"
-            "    4. Unregister callback\n"
             "\n"
             "    [Q] Quit\n"
             "\n"
@@ -45,17 +57,8 @@ void PowerManagerWatch::Menu(char input) {
             PowerManagerInterface::GetInstance()->PowerOff();
             break;
         }
-        case '3': {
-            PowerManagerInterface::GetInstance()->RegisterCallback([](int32_t eventID, void* data, int32_t size){
-                SPR_LOG("Recv eventId: %d\n", eventID);
-            });
-            break;
-        }
-        case '4': {
-            PowerManagerInterface::GetInstance()->UnRegisterCallback();
-            break;
-        }
         case 'q': {
+            PowerManagerInterface::GetInstance()->Deinit();
             break;
         }
         default:

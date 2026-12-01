@@ -25,6 +25,20 @@ public:
     static Property* GetInstance();
 
     /**
+     * @brief  Initialize Property interface
+     *
+     * @return 0 if success, -1 if failed
+     */
+    int Init();
+
+    /**
+     * @brief  Uninitialize Property interface
+     *
+     * @return 0 if success, -1 if failed
+     */
+    int Deinit();
+
+    /**
      * @brief SetProperty
      *
      * @param key

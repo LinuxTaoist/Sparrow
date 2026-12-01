@@ -5,7 +5,7 @@ include_directories         (${PROJECT_PATH}/Core)
 include_directories         (${PROJECT_PATH}/Util)
 include_directories         (${PROJECT_PATH}/3rdAdapter)
 include_directories         (${PROJECT_PATH}/PrivateAPIs)
-include_directories         (${PROJECT_PATH}/PrivateAPIs/Binder)
+include_directories         (${PROJECT_PATH}/UtilModules/Binder)
 include_directories         (${PROJECT_PATH}/UtilModules/EpollEventHandler)
 
 aux_source_directory        (${PROJECT_PATH}/Components/Basics/StatusMonitorSrv     SRC_MONITOR_SRV_PATH)

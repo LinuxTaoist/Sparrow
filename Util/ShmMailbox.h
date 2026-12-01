@@ -2,15 +2,15 @@
  *---------------------------------------------------------------------------------------------------------------------
  *  @copyright Copyright (c) 2022  <dx_65535@163.com>.
  *
- *  @file       : Parcel.h
+ *  @file       : ShmMailbox.h
  *  @author     : Xiang.D (dx_65535@163.com)
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2024/03/26
  *---------------------------------------------------------------------------------------------------------------------
  */
-#ifndef __PARCEL_H__
-#define __PARCEL_H__
+#ifndef __SHM_MAILBOX_H__
+#define __SHM_MAILBOX_H__
 
 #include <string>
 #include <vector>
@@ -18,19 +18,19 @@
 #include <semaphore.h>
 #include "SharedRingBuffer.h"
 
-#define PARCEL_TIMEOUT_MS 2000
+#define SHM_MAILBOX_TIMEOUT_MS 2000
 
-class Parcel {
+class ShmMailbox {
 public:
-    Parcel(const std::string& path, int key, bool master);
-    ~Parcel();
-    Parcel(const Parcel& other) = delete;
-    Parcel& operator=(const Parcel& other) = delete;
-    Parcel(Parcel&& other) = delete;
-    Parcel& operator=(Parcel&& other) = delete;
+    ShmMailbox(const std::string& path, int key, bool master);
+    ~ShmMailbox();
+    ShmMailbox(const ShmMailbox& other) = delete;
+    ShmMailbox& operator=(const ShmMailbox& other) = delete;
+    ShmMailbox(ShmMailbox&& other) = delete;
+    ShmMailbox& operator=(ShmMailbox&& other) = delete;
 
     int Wait();
-    int TimedWait(int timeout = PARCEL_TIMEOUT_MS);
+    int TimedWait(int timeout = SHM_MAILBOX_TIMEOUT_MS);
     int Post();
     bool IsReady() const;
     int WriteBool(bool value);
@@ -88,4 +88,4 @@ private:
     SharedRingBuffer*   mRingBuffer;
 };
 
-#endif // __PARCEL_H__
+#endif // __SHM_MAILBOX_H__

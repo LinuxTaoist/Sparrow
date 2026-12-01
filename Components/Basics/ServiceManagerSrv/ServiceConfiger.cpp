@@ -83,7 +83,7 @@ bool ServiceConfiger::ParseServiceLine(const std::string& sourceLine,
 
     // E.g.:
     // logmanagersrv [d] [argv: --heartbeat=on --config=/etc/sparrow.conf]
-    // bindermanagersrv [d]
+    // mediatorsrv [d]
     service = ServiceInfo();
     service.executable = tokens[0];
     service.path = tokens[0];

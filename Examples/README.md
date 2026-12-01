@@ -11,7 +11,6 @@
 | [03_UserMain.cc](03_UserMain.cc) | 用户主程序入口示例，适合自定义启动流程。 |
 | [04_DebugSprCore.cc](04_DebugSprCore.cc) | 核心框架调试示例，适合查看核心能力用法。 |
 | [05_DebugMsg.cc](05_DebugMsg.cc) | 消息机制调试示例，演示消息收发与处理。 |
-| [06_DebugBinder.cc](06_DebugBinder.cc) | Binder 通信示例，演示模块间直接通信。 |
 | [07_TcpServer.cc](07_TcpServer.cc) | TCP 服务端示例，演示事件驱动的网络服务。 |
 | [08_TcpClient.cc](08_TcpClient.cc) | TCP 客户端示例，演示客户端连接与收发。 |
 | [09_MQueue.cc](09_MQueue.cc) | 消息队列示例，演示 MQueue 交互。 |

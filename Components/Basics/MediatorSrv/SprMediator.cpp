@@ -22,7 +22,6 @@
 #include "CoreTypeDefs.h"
 #include "CommonMacros.h"
 #include "PLog.h"
-#include "BindInterface.h"
 #include "SprEnumHelper.h"
 #include "SprMediator.h"
 

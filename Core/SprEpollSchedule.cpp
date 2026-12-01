@@ -16,7 +16,6 @@
 #include <sys/epoll.h>
 #include "SprLog.h"
 #include "PLog.h"   // EpollEventHandler
-// #include "LibgoAdapter.h"
 #include "SprEpollSchedule.h"
 
 #define LOG_TAG "SprEpollSch"
@@ -27,11 +26,6 @@ bool SprEpollSchedule::mEnablePLog = false;
 SprEpollSchedule::SprEpollSchedule(int32_t size, int32_t timeout, bool enableCoroutine)
     : EpollEventHandler(size, timeout),
       mEnableCoroutine(enableCoroutine) {
-    // if (enableCoroutine) {
-    //     mCoPool.InitCoroutinePool(1024);
-    //     mCoPool.Start(10, 128);
-    // }
-
     InitPLog();
     SPR_LOGD("%s coroutine schedule!\n", enableCoroutine ? "Enable" : "Disable");
 }

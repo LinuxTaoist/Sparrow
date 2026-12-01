@@ -88,10 +88,10 @@ if [[ -z "$OUTPUT_DIR" ]]; then
 fi
 
 run_tests() {
-    echo "==> wait for services (binder/config) ready"
+    echo "==> wait for services (service manager/config) ready"
     local ready=0
     for _ in $(seq 1 30); do
-        if [[ -e /tmp/bindermanagersrv && -e /tmp/configmanagersrv ]]; then
+        if pgrep -f "(^|/)servicemanagersrv($| )" >/dev/null 2>&1 && [[ -e /tmp/configmanagersrv ]]; then
             ready=1
             break
         fi

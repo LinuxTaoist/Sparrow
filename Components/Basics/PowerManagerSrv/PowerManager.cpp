@@ -12,7 +12,6 @@
 #include <vector>
 #include <algorithm>
 #include "SprLog.h"
-#include "AsyncEvent.h"
 #include "SprDebugNode.h"
 #include "PowerManager.h"
 #include "SprEnumHelper.h"
@@ -331,9 +330,15 @@ void PowerManager::NotifyEvent(uint32_t event) {
     SPR_LOGD("Broadcast power event: %s\n", GetSigName(event));
 }
 
-void PowerManager::PostAEvent(uint32_t event, void* args, int32_t size) {
-    int32_t ret = POST_AEVENT(event, args, size);
-    SPR_LOGI("Post event (%u) %s!\n", event, (ret == 0) ? "success" : "failed");
+void PowerManager::RegisterPostAEvent(AEventCbType cb) {
+    mPostAEventCallback = cb;
+}
+
+void PowerManager::PostAEvent(uint32_t event, void* args, uint32_t size) {
+    SPR_LOGI("Post event (%u)!\n", event);
+    if (mPostAEventCallback) {
+        mPostAEventCallback(event, args, size);
+    }
 }
 
 InternalDefs::EPreStandbyAck PowerManager::CheckPreStandbyAcks() {

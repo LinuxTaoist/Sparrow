@@ -127,7 +127,9 @@ std::string GetHttpStatus() {
 
     std::vector<SMQueueDetails> mqAttrVec;
     SprMediatorInterface* pMediator = SprMediatorInterface::GetInstance();
-    if (pMediator != nullptr && pMediator->GetAllMQStatus(mqAttrVec) == 0) {
+    if (pMediator != nullptr   &&
+        pMediator->Init() == 0 &&
+        pMediator->GetAllMQStatus(mqAttrVec) == 0) {
         queueCount = static_cast<int32_t>(mqAttrVec.size());
         for (const auto& mqInfo : mqAttrVec) {
             pendingMsgs += mqInfo.mqAttr.mq_curmsgs;
@@ -147,7 +149,7 @@ std::string GetQueueDetails() {
     SprMediatorInterface* pMediator = SprMediatorInterface::GetInstance();
 
     std::vector<std::string> jsonItems;
-    if (pMediator != nullptr && pMediator->GetAllMQStatus(mqAttrVec) == 0) {
+    if (pMediator != nullptr && pMediator->Init() == 0 && pMediator->GetAllMQStatus(mqAttrVec) == 0) {
         std::transform(mqAttrVec.begin(), mqAttrVec.end(), std::back_inserter(jsonItems),
                        [](const SMQueueDetails& mq) { return BuildJsonQueue(mq); });
     }
@@ -185,7 +187,7 @@ std::string GetStatusMonitorEvents() {
         return "[]";
     }
 
-    if (pStatusMonitor->GetAllEvents(events) != 0) {
+    if (pStatusMonitor->Init() != 0 || pStatusMonitor->GetAllEvents(events) != 0) {
         return "[]";
     }
 

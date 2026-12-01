@@ -77,6 +77,10 @@ static void callback(int32_t eventID, void* data, int32_t size) {
 
 int main(int argc, const char* argv[]) {
     PowerManagerInterface* pPowerM = PowerManagerInterface::GetInstance();
+    if (pPowerM == nullptr || pPowerM->Init() != 0) {
+        SPR_LOGE("Init power manager failed\n");
+        return -1;
+    }
     pPowerM->RegisterCallback(callback);
 
     DebugCore theDebug(MODULE_DEBUG, "Debug");
@@ -144,6 +148,8 @@ int main(int argc, const char* argv[]) {
     int ret = write(STDIN_FILENO, &val, 1);
     SPR_LOGD("Exit Debug Core. ret = %d\n", ret);
     t1.join();
+    pPowerM->UnRegisterCallback(callback);
+    pPowerM->Deinit();
     return 0;
 }
 

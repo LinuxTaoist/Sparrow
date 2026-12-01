@@ -25,6 +25,20 @@ CustomDebugWatch& CustomDebugWatch::GetInstance() {
     return instance;
 }
 
+void CustomDebugWatch::SetUp() {
+    DebugInterface* pDebug = DebugInterface::GetInstance();
+    if (pDebug == nullptr || pDebug->Init() != 0) {
+        SPR_LOG("DebugInterface init failed!\n");
+    }
+}
+
+void CustomDebugWatch::TearDown() {
+    DebugInterface* pDebug = DebugInterface::GetInstance();
+    if (pDebug != nullptr) {
+        pDebug->Deinit();
+    }
+}
+
 void CustomDebugWatch::Usage() {
     InfraWatch::ClearScreen();
     SPR_LOG("================================  Custom  Debug  ================================\n"
@@ -76,11 +90,21 @@ void CustomDebugWatch::Menu(char input) {
 }
 
 void CustomDebugWatch::HandleAddTimerInOneSec() {
-    DebugInterface::GetInstance()->AddTimerInOneSec();
+    DebugInterface* pDebug = DebugInterface::GetInstance();
+    if (pDebug == nullptr) {
+        SPR_LOG("DebugInterface instance is nullptr!\n");
+        return;
+    }
+    pDebug->AddTimerInOneSec();
 }
 
 void CustomDebugWatch::HandleDelTimerInOneSec() {
-    DebugInterface::GetInstance()->DelTimerInOneSec();
+    DebugInterface* pDebug = DebugInterface::GetInstance();
+    if (pDebug == nullptr) {
+        SPR_LOG("DebugInterface instance is nullptr!\n");
+        return;
+    }
+    pDebug->DelTimerInOneSec();
 }
 
 void CustomDebugWatch::HandleAddCustomTimer() {
@@ -95,17 +119,37 @@ void CustomDebugWatch::HandleAddCustomTimer() {
         return;
     }
 
-    DebugInterface::GetInstance()->AddCustomTimer(repeatTimes, delayInMilliSec, intervalInMilliSec);
+    DebugInterface* pDebug = DebugInterface::GetInstance();
+    if (pDebug == nullptr) {
+        SPR_LOG("DebugInterface instance is nullptr!\n");
+        return;
+    }
+    pDebug->AddCustomTimer(repeatTimes, delayInMilliSec, intervalInMilliSec);
 }
 
 void CustomDebugWatch::HandleDelCustomTimer() {
-    DebugInterface::GetInstance()->DelCustomTimer();
+    DebugInterface* pDebug = DebugInterface::GetInstance();
+    if (pDebug == nullptr) {
+        SPR_LOG("DebugInterface instance is nullptr!\n");
+        return;
+    }
+    pDebug->DelCustomTimer();
 }
 
 void CustomDebugWatch::HandleEnableRemoteShell() {
-    DebugInterface::GetInstance()->EnableRemoteShell();
+    DebugInterface* pDebug = DebugInterface::GetInstance();
+    if (pDebug == nullptr) {
+        SPR_LOG("DebugInterface instance is nullptr!\n");
+        return;
+    }
+    pDebug->EnableRemoteShell();
 }
 
 void CustomDebugWatch::HandleDisableRemoteShell() {
-    DebugInterface::GetInstance()->DisableRemoteShell();
+    DebugInterface* pDebug = DebugInterface::GetInstance();
+    if (pDebug == nullptr) {
+        SPR_LOG("DebugInterface instance is nullptr!\n");
+        return;
+    }
+    pDebug->DisableRemoteShell();
 }

@@ -23,6 +23,8 @@ public:
 private:
     StatusMonitorWatch() = default;
     ~StatusMonitorWatch() override = default;
+    void SetUp() override;
+    void TearDown() override;
     void Usage() override;
     void Menu(char input) override;
     void PrintEvents(const std::vector<StatusEvent>& events);

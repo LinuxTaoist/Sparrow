@@ -18,7 +18,6 @@ ServiceManagerSrv 是 Sparrow 的服务管理进程，用于：
 
 ```text
 logmanagersrv
-bindermanagersrv    [d]
 mediatorsrv         [d] [argv: --heartbeat=on]
 timemanagersrv      [d] [argv: --heartbeat=on]
 propertiessrv       [d] [argv: --heartbeat=on]

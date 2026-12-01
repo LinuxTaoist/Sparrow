@@ -1,7 +1,7 @@
 # Core
 set(OTHER_SRC_FILES         ${PROJECT_PATH}/Util/Backtrace.cpp
                             ${PROJECT_PATH}/Util/GeneralUtils.cpp
-                            ${PROJECT_PATH}/Util/Parcel.cpp
+                            ${PROJECT_PATH}/Util/ShmMailbox.cpp
                             ${PROJECT_PATH}/Util/ProcMutex.cpp
                             ${PROJECT_PATH}/Util/RunningTiming.cpp)
 

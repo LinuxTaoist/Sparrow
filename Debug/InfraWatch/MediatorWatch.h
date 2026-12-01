@@ -21,6 +21,8 @@ public:
 private:
     MediatorWatch() = default;
     ~MediatorWatch() override = default;
+    void SetUp() override;
+    void TearDown() override;
     void Usage() override;
     void Menu(char input) override;
 

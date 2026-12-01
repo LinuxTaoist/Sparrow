@@ -21,6 +21,8 @@ public:
 private:
     ConfigManagerWatch() = default;
     ~ConfigManagerWatch() override = default;
+    void SetUp() override;
+    void TearDown() override;
     void Usage() override;
     void Menu(char input) override;
 

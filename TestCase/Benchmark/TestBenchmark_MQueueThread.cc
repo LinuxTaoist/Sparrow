@@ -11,6 +11,7 @@
  */
 
 #include <atomic>
+#include <cstdlib>
 #include <string>
 #include <thread>
 #include <chrono>
@@ -31,6 +32,17 @@ using namespace InternalDefs;
 
 namespace {
 constexpr int32_t MQTHREAD_DRAIN_TIMEOUT_MS = 5000;
+
+bool IsStressBenchEnabled() {
+    const char* value = std::getenv("SPARROW_BENCH_STRESS");
+    return value != nullptr && value[0] == '1';
+}
+
+const std::vector<int32_t>& GetMqThreadBenchParams() {
+    static const std::vector<int32_t> kDefault = {200, 500, 800, 1000, 2000, 5000};
+    static const std::vector<int32_t> kStress = {200, 500, 800, 1000, 2000, 5000, 8000, 10000};
+    return IsStressBenchEnabled() ? kStress : kDefault;
+}
 
 class BenchObserverThread : public SprObserverWithMQueueThread {
 public:
@@ -278,7 +290,7 @@ TEST_P(Core_SprObsMQThreadBench, Load1sOpsDualThread) {
 INSTANTIATE_TEST_SUITE_P(
     Load,
     Core_SprObsMQThreadBench,
-    ::testing::Values(200, 500, 800, 1000, 2000, 5000, 8000, 10000),
+    ::testing::ValuesIn(GetMqThreadBenchParams()),
     [](const ::testing::TestParamInfo<int32_t>& info) {
         return std::to_string(info.param);
     }

@@ -13,6 +13,7 @@
 #define __POWER_MANAGER_H__
 
 #include <vector>
+#include <functional>
 #include "SprObserverWithMQueue.h"
 
 namespace {
@@ -54,6 +55,8 @@ struct StandbyDetail {
     InternalDefs::EModuleBootPriority priority;
 };
 
+using AEventCbType = std::function<void(uint32_t event, void* args, uint32_t size)>;
+
 class PowerManager : public SprObserverWithMQueue {
 public:
     PowerManager();
@@ -61,6 +64,7 @@ public:
 
     int32_t Init() override;
     int32_t ProcessMsg(const SprMsg& msg) override;
+    void RegisterPostAEvent(AEventCbType cb);
 
 private:
      /* 更新一级状态 */
@@ -84,7 +88,7 @@ private:
     void NotifyAllWithStandby();
     void NotifyAllWithSleep();
     void NotifyEvent(uint32_t event);
-    void PostAEvent(uint32_t event, void* args = nullptr, int32_t size = 0);
+    void PostAEvent(uint32_t event, void* args = nullptr, uint32_t size = 0);
     void ResetAllObserverPreStandbyAck();
     InternalDefs::EPreStandbyAck CheckPreStandbyAcks();
 
@@ -127,6 +131,7 @@ private:
     uint32_t mCurNotifyStandbyEvent;
     EPowerLev1State mCurLev1State;
     EPowerLev2State mCurLev2State;
+    AEventCbType mPostAEventCallback;
     InternalDefs::EStartupType mStartupType;
     InternalDefs::EWakeupSourceType mWakeupSourceType;
     InternalDefs::EStandbyReasonType mStandbyReason;

@@ -10,14 +10,14 @@
  *---------------------------------------------------------------------------------------------------------------------
  */
 #include <atomic>
+#include <memory>
 #include <unistd.h>
 #include <sys/types.h>
 #include "Property.h"
-#include "ProcMutex.h"
 #include "CommonMacros.h"
 #include "CoreTypeDefs.h"
+#include "IBinderInterface.h"
 #include "GeneralUtils.h"
-#include "BindInterface.h"
 
 using namespace InternalDefs;
 using namespace GeneralUtils;
@@ -28,21 +28,19 @@ using namespace GeneralUtils;
 #define SPR_LOGE(fmt, args...) printf("%s %6d %12s E: %4d " fmt, GetCurTimeStr().c_str(), getpid(), "Property", __LINE__, ##args)
 
 static bool mEnable;
-static std::mutex gTMutex;
-static ProcMutex gPMutex("IPropertyMutex");
 static std::atomic<bool> gObjAlive(true);
-static std::shared_ptr<Parcel> pReqParcel = nullptr;
-static std::shared_ptr<Parcel> pRspParcel = nullptr;
+static std::shared_ptr<IBinderInterface> pIBinder = nullptr;
 
 Property::Property() {
-    mEnable = true;
-    bool ret = BindInterface::GetInstance()->InitializeClientBinder(SRV_NAME_PROPERTY, pReqParcel, pRspParcel);
-    if (!ret || !pReqParcel || !pRspParcel) {
-        mEnable = false;
-    }
+    mEnable = false;
+    pIBinder = std::make_shared<IBinderInterface>();
 }
 
 Property::~Property() {
+    if (mEnable) {
+        Deinit();
+    }
+
     gObjAlive = false;
 }
 
@@ -55,88 +53,128 @@ Property* Property::GetInstance() {
     return &instance;
 }
 
-int Property::SetProperty(const std::string& key, const std::string& value) {
+int Property::Init() {
+    if (!pIBinder) {
+        pIBinder = std::make_shared<IBinderInterface>();
+        if (!pIBinder) {
+            SPR_LOGE("pIBinder is nullptr!\n");
+            return -1;
+        }
+    }
+    if (mEnable) {
+        SPR_LOGW("Already initialized!\n");
+        return 0;
+    }
+
+    int32_t ret = pIBinder->GetService(SRV_NAME_PROPERTY);
+    if (ret != BINDER_STATUS_OK) {
+        SPR_LOGE("GetService failed: %d\n", ret);
+        mEnable = false;
+        return -1;
+    }
+
+    mEnable = true;
+    return 0;
+}
+
+int Property::Deinit() {
+    if (!pIBinder) {
+        SPR_LOGE("pIBinder is nullptr!\n");
+        return -1;
+    }
     if (!mEnable) {
+        SPR_LOGW("Already deinitialized!\n");
+        return 0;
+    }
+
+    int32_t ret = pIBinder->ReleaseService();
+    if (ret != BINDER_STATUS_OK) {
+        SPR_LOGE("ReleaseService failed: %d\n", ret);
+        return -1;
+    }
+
+    mEnable = false;
+    return 0;
+}
+
+int Property::SetProperty(const std::string& key, const std::string& value) {
+    if (!mEnable || !pIBinder) {
         SPR_LOGE("Property is disable!\n");
         return -1;
     }
 
-    ProcLockGuard lock(gPMutex, gTMutex);
-    NONZERO_CHECK_RET(pReqParcel->WriteInt(PROPERTY_CMD_SET_PROPERTY));
-    NONZERO_CHECK_RET(pReqParcel->WriteString(key));
-    NONZERO_CHECK_RET(pReqParcel->WriteString(value));
-    NONZERO_CHECK_RET(pReqParcel->Post());
+    Parcel reqParcel;
+    Parcel rspParcel;
+    NONZERO_CHECK_RET(reqParcel.WriteInt32(PROPERTY_CMD_SET_PROPERTY));
+    NONZERO_CHECK_RET(reqParcel.WriteString(key));
+    NONZERO_CHECK_RET(reqParcel.WriteString(value));
+    NONZERO_CHECK_RET(pIBinder->Transact(reqParcel, rspParcel, 1000));
 
     int ret = 0;
-    NONZERO_CHECK_RET(pRspParcel->TimedWait());
-    NONZERO_CHECK_RET(pRspParcel->ReadInt(ret));
-    // SPR_LOGD("ret: %d\n", ret);
+    NONZERO_CHECK_RET(rspParcel.ReadInt32(ret));
     return ret;
 }
 
 int Property::GetProperty(const std::string& key, std::string& value, const std::string& defaultValue) {
-    if (!mEnable) {
+    if (!mEnable || !pIBinder) {
         SPR_LOGE("Property is disable!\n");
         return -1;
     }
 
-    ProcLockGuard lock(gPMutex, gTMutex);
-    NONZERO_CHECK_RET(pReqParcel->WriteInt(PROPERTY_CMD_GET_PROPERTY));
-    NONZERO_CHECK_RET(pReqParcel->WriteString(key));
-    NONZERO_CHECK_RET(pReqParcel->WriteString(defaultValue));
-    NONZERO_CHECK_RET(pReqParcel->Post());
+    Parcel reqParcel;
+    Parcel rspParcel;
+    NONZERO_CHECK_RET(reqParcel.WriteInt32(PROPERTY_CMD_GET_PROPERTY));
+    NONZERO_CHECK_RET(reqParcel.WriteString(key));
+    NONZERO_CHECK_RET(reqParcel.WriteString(defaultValue));
+    NONZERO_CHECK_RET(pIBinder->Transact(reqParcel, rspParcel, 1000));
 
     int ret = 0;
-    NONZERO_CHECK_RET(pRspParcel->TimedWait());
-    NONZERO_CHECK_RET(pRspParcel->ReadString(value));
-    NONZERO_CHECK_RET(pRspParcel->ReadInt(ret));
-    // SPR_LOGD("ret: %d\n", ret);
+    NONZERO_CHECK_RET(rspParcel.ReadString(value));
+    NONZERO_CHECK_RET(rspParcel.ReadInt32(ret));
     return ret;
 }
 
 int Property::GetProperties(std::map<std::string, std::string>& properties) {
-    if (!mEnable) {
+    if (!mEnable || !pIBinder) {
         SPR_LOGE("Property is disable!\n");
         return -1;
     }
 
-    ProcLockGuard lock(gPMutex, gTMutex);
-    NONZERO_CHECK_RET(pReqParcel->WriteInt(PROPERTY_CMD_GET_PROPERTIES));
-    NONZERO_CHECK_RET(pReqParcel->Post());
+    Parcel reqParcel;
+    Parcel rspParcel;
+    NONZERO_CHECK_RET(reqParcel.WriteInt32(PROPERTY_CMD_GET_PROPERTIES));
+    NONZERO_CHECK_RET(pIBinder->Transact(reqParcel, rspParcel, 1000));
 
     int ret = 0;
-    NONZERO_CHECK_RET(pRspParcel->TimedWait());
-    NONZERO_CHECK_RET(pRspParcel->ReadInt(ret));
+    NONZERO_CHECK_RET(rspParcel.ReadInt32(ret));
     if (ret == 0) {
-        int num = 0;
+        int32_t num = 0;
         properties.clear();
-        NONZERO_CHECK_RET(pRspParcel->ReadInt(num));
-        for (int i = 0; i < num; i++) {
+        NONZERO_CHECK_RET(rspParcel.ReadInt32(num));
+        for (int32_t i = 0; i < num; i++) {
             std::string key;
             std::string value;
-            NONZERO_CHECK_RET(pRspParcel->ReadString(key));
-            NONZERO_CHECK_RET(pRspParcel->ReadString(value));
+            NONZERO_CHECK_RET(rspParcel.ReadString(key));
+            NONZERO_CHECK_RET(rspParcel.ReadString(value));
             properties[key] = value;
         }
     }
 
-    // SPR_LOGD("ret: %d\n", ret);
     return ret;
 }
 
 int Property::DumpProperties() {
-    if (!mEnable) {
+    if (!mEnable || !pIBinder) {
         SPR_LOGE("Property is disable!\n");
         return -1;
     }
 
-    ProcLockGuard lock(gPMutex, gTMutex);
-    NONZERO_CHECK_RET(pReqParcel->WriteInt(PROPERTY_CMD_DUMP_PROPERTIES));
-    NONZERO_CHECK_RET(pReqParcel->Post());
+    Parcel reqParcel;
+    Parcel rspParcel;
+    NONZERO_CHECK_RET(reqParcel.WriteInt32(PROPERTY_CMD_DUMP_PROPERTIES));
+    NONZERO_CHECK_RET(pIBinder->Transact(reqParcel, rspParcel, 1000));
 
     int ret = 0;
-    NONZERO_CHECK_RET(pRspParcel->TimedWait());
-    NONZERO_CHECK_RET(pRspParcel->ReadInt(ret));
-    // SPR_LOGD("ret: %d\n", ret);
+    NONZERO_CHECK_RET(rspParcel.ReadInt32(ret));
     return ret;
 }

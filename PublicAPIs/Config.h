@@ -30,6 +30,20 @@ public:
     static Config* GetInstance();
 
     /**
+     * @brief  Initialize Config interface
+     *
+     * @return 0 if success, -1 if failed
+     */
+    int Init();
+
+    /**
+     * @brief  Uninitialize Config interface
+     *
+     * @return 0 if success, -1 if failed
+     */
+    int Deinit();
+
+    /**
      * @brief SetValue
      *
      * @param nameSpace
@@ -228,7 +242,7 @@ private:
      */
     ~Config();
 
-    bool EnsureConnected();
+    bool EnsureConnected() const;
 
     int SetTypedValueWithScope(const std::string& nameSpace, const std::string& key,
                                const void* valueData, int32_t valueSize,

@@ -21,18 +21,26 @@ int main(int argc, const char* argv[]) {
         return -1;
     }
 
+    Property* pProperty = Property::GetInstance();
+    if (pProperty == nullptr || pProperty->Init() != 0) {
+        SPR_LOG("Init property failed\n");
+        return -1;
+    }
+
     if (argc == 2) {
         std::string propertyName = argv[1];
         std::string propertyValue;
-        Property::GetInstance()->GetProperty(propertyName, propertyValue, "null");
+        pProperty->GetProperty(propertyName, propertyValue, "null");
         SPR_LOG("%s\n", propertyValue.c_str());
     } else {
         std::map<std::string, std::string> properties;
-        Property::GetInstance()->GetProperties(properties);
+        pProperty->GetProperties(properties);
         for (auto& item : properties) {
             SPR_LOG("%s=%s\n", item.first.c_str(), item.second.c_str());
         }
     }
+
+    (void)pProperty->Deinit();
 
     return 0;
 }

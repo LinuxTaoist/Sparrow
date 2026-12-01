@@ -22,7 +22,14 @@ int main(int argc, const char* argv[]) {
 
     std::string propertyName = argv[1];
     std::string propertyValue = argv[2];
-    int ret = Property::GetInstance()->SetProperty(propertyName, propertyValue);
+    Property* pProperty = Property::GetInstance();
+    if (pProperty == nullptr || pProperty->Init() != 0) {
+        SPR_LOG("Init property failed\n");
+        return -1;
+    }
+
+    int ret = pProperty->SetProperty(propertyName, propertyValue);
+    pProperty->Deinit();
     SPR_LOG("Set property %s=%s %s\n", propertyName.c_str(), propertyValue.c_str(), (ret == 0) ? "success" : "failed");
 
     return 0;

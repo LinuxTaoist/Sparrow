@@ -11,15 +11,12 @@
  */
 #include <atomic>
 #include <memory>
-#include <mutex>
 #include <stdio.h>
 #include <unistd.h>
 #include <sys/types.h>
-#include "Parcel.h"
-#include "ProcMutex.h"
 #include "CommonMacros.h"
 #include "CoreTypeDefs.h"
-#include "BindInterface.h"
+#include "IBinderInterface.h"
 #include "GeneralUtils.h"
 #include "StatusMonitorInterface.h"
 
@@ -33,20 +30,17 @@ using namespace GeneralUtils;
 
 static bool mEnable;
 static std::atomic<bool> gObjAlive(true);
-static std::mutex gTMutex;
-static ProcMutex gPMutex("IStatusMonitorMutex");
-static std::shared_ptr<Parcel> pReqParcel = nullptr;
-static std::shared_ptr<Parcel> pRspParcel = nullptr;
+static std::shared_ptr<IBinderInterface> pIBinder = nullptr;
 
 StatusMonitorInterface::StatusMonitorInterface() {
-    mEnable = true;
-    bool ret = BindInterface::GetInstance()->InitializeClientBinder(SRV_NAME_STATUS_MONITOR, pReqParcel, pRspParcel);
-    if (!ret || !pReqParcel || !pRspParcel) {
-        mEnable = false;
-    }
+    mEnable = false;
+    pIBinder = std::make_shared<IBinderInterface>();
 }
 
 StatusMonitorInterface::~StatusMonitorInterface() {
+    if (mEnable) {
+        Deinit();
+    }
     mEnable = false;
     gObjAlive = false;
 }
@@ -60,34 +54,78 @@ StatusMonitorInterface* StatusMonitorInterface::GetInstance() {
     return &instance;
 }
 
-int StatusMonitorInterface::GetAllEvents(std::vector<StatusEvent>& events) {
+int StatusMonitorInterface::Init() {
+    if (!pIBinder) {
+        pIBinder = std::make_shared<IBinderInterface>();
+        if (!pIBinder) {
+            SPR_LOGE("pIBinder is nullptr!\n");
+            return -1;
+        }
+    }
+    if (mEnable) {
+        SPR_LOGW("Already initialized!\n");
+        return 0;
+    }
+
+    int32_t ret = pIBinder->GetService(SRV_NAME_STATUS_MONITOR);
+    if (ret != BINDER_STATUS_OK) {
+        SPR_LOGE("GetService failed: %d\n", ret);
+        mEnable = false;
+        return -1;
+    }
+
+    mEnable = true;
+    return 0;
+}
+
+int StatusMonitorInterface::Deinit() {
+    if (!pIBinder) {
+        SPR_LOGE("pIBinder is nullptr!\n");
+        return -1;
+    }
     if (!mEnable) {
+        SPR_LOGW("Already deinitialized!\n");
+        return 0;
+    }
+
+    int32_t ret = pIBinder->ReleaseService();
+    if (ret != BINDER_STATUS_OK) {
+        SPR_LOGE("ReleaseService failed: %d\n", ret);
+        return -1;
+    }
+
+    mEnable = false;
+    return 0;
+}
+
+int StatusMonitorInterface::GetAllEvents(std::vector<StatusEvent>& events) {
+    if (!mEnable || !pIBinder) {
         SPR_LOGE("StatusMonitor is disable!\n");
         return -1;
     }
 
-    ProcLockGuard lock(gPMutex, gTMutex);
-    NONZERO_CHECK_RET(pReqParcel->WriteInt(STATUSMON_CMD_GET_ALL_EVENTS));
-    NONZERO_CHECK_RET(pReqParcel->Post());
+    Parcel reqParcel;
+    Parcel rspParcel;
+    NONZERO_CHECK_RET(reqParcel.WriteInt32(STATUSMON_CMD_GET_ALL_EVENTS));
+    NONZERO_CHECK_RET(pIBinder->Transact(reqParcel, rspParcel, 1000));
 
     int ret = 0;
-    NONZERO_CHECK_RET(pRspParcel->TimedWait());
-    NONZERO_CHECK_RET(pRspParcel->ReadInt(ret));
+    NONZERO_CHECK_RET(rspParcel.ReadInt32(ret));
     if (ret != 0) {
         return ret;
     }
 
-    int count = 0;
-    NONZERO_CHECK_RET(pRspParcel->ReadInt(count));
+    int32_t count = 0;
+    NONZERO_CHECK_RET(rspParcel.ReadInt32(count));
     events.clear();
-    for (int i = 0; i < count; i++) {
+    for (int32_t i = 0; i < count; i++) {
         StatusEvent event;
-        NONZERO_CHECK_RET(pRspParcel->ReadInt(event.sModuleID));
-        NONZERO_CHECK_RET(pRspParcel->ReadInt(event.sErrorCode));
-        NONZERO_CHECK_RET(pRspParcel->ReadString(event.sText));
-
-        int timeSize = sizeof(event.sTime);
-        NONZERO_CHECK_RET(pRspParcel->ReadData(&event.sTime, timeSize));
+        NONZERO_CHECK_RET(rspParcel.ReadInt32(event.sModuleID));
+        NONZERO_CHECK_RET(rspParcel.ReadInt32(event.sErrorCode));
+        NONZERO_CHECK_RET(rspParcel.ReadString(event.sText));
+        int64_t eventTime = 0;
+        NONZERO_CHECK_RET(rspParcel.ReadInt64(eventTime));
+        event.sTime = static_cast<time_t>(eventTime);
         events.push_back(event);
     }
 
@@ -98,36 +136,36 @@ int StatusMonitorInterface::GetEvent(std::vector<StatusEvent>& events,
                                      int32_t moduleID,
                                      int32_t level,
                                      int32_t errCode) {
-    if (!mEnable) {
+    if (!mEnable || !pIBinder) {
         SPR_LOGE("StatusMonitor is disable!\n");
         return -1;
     }
 
-    ProcLockGuard lock(gPMutex, gTMutex);
-    NONZERO_CHECK_RET(pReqParcel->WriteInt(STATUSMON_CMD_GET_EVENT));
-    NONZERO_CHECK_RET(pReqParcel->WriteInt(moduleID));
-    NONZERO_CHECK_RET(pReqParcel->WriteInt(level));
-    NONZERO_CHECK_RET(pReqParcel->WriteInt(errCode));
-    NONZERO_CHECK_RET(pReqParcel->Post());
+    Parcel reqParcel;
+    Parcel rspParcel;
+    NONZERO_CHECK_RET(reqParcel.WriteInt32(STATUSMON_CMD_GET_EVENT));
+    NONZERO_CHECK_RET(reqParcel.WriteInt32(moduleID));
+    NONZERO_CHECK_RET(reqParcel.WriteInt32(level));
+    NONZERO_CHECK_RET(reqParcel.WriteInt32(errCode));
+    NONZERO_CHECK_RET(pIBinder->Transact(reqParcel, rspParcel, 1000));
 
     int ret = 0;
-    NONZERO_CHECK_RET(pRspParcel->TimedWait());
-    NONZERO_CHECK_RET(pRspParcel->ReadInt(ret));
+    NONZERO_CHECK_RET(rspParcel.ReadInt32(ret));
     if (ret != 0) {
         return ret;
     }
 
-    int count = 0;
-    NONZERO_CHECK_RET(pRspParcel->ReadInt(count));
+    int32_t count = 0;
+    NONZERO_CHECK_RET(rspParcel.ReadInt32(count));
     events.clear();
-    for (int i = 0; i < count; i++) {
+    for (int32_t i = 0; i < count; i++) {
         StatusEvent event;
-        NONZERO_CHECK_RET(pRspParcel->ReadInt(event.sModuleID));
-        NONZERO_CHECK_RET(pRspParcel->ReadInt(event.sErrorCode));
-        NONZERO_CHECK_RET(pRspParcel->ReadString(event.sText));
-
-        int timeSize = sizeof(event.sTime);
-        NONZERO_CHECK_RET(pRspParcel->ReadData(&event.sTime, timeSize));
+        NONZERO_CHECK_RET(rspParcel.ReadInt32(event.sModuleID));
+        NONZERO_CHECK_RET(rspParcel.ReadInt32(event.sErrorCode));
+        NONZERO_CHECK_RET(rspParcel.ReadString(event.sText));
+        int64_t eventTime = 0;
+        NONZERO_CHECK_RET(rspParcel.ReadInt64(eventTime));
+        event.sTime = static_cast<time_t>(eventTime);
         events.push_back(event);
     }
 

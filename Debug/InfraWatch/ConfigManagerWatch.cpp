@@ -30,6 +30,20 @@ ConfigManagerWatch& ConfigManagerWatch::GetInstance() {
     return instance;
 }
 
+void ConfigManagerWatch::SetUp() {
+    Config* pConfig = Config::GetInstance();
+    if (pConfig == nullptr || pConfig->Init() != 0) {
+        SPR_LOG("Config init failed!\n");
+    }
+}
+
+void ConfigManagerWatch::TearDown() {
+    Config* pConfig = Config::GetInstance();
+    if (pConfig != nullptr) {
+        (void)pConfig->Deinit();
+    }
+}
+
 void ConfigManagerWatch::Usage() {
     InfraWatch::ClearScreen();
     SPR_LOG("===============================  Config Manager  ================================\n"
@@ -101,6 +115,12 @@ int ConfigManagerWatch::ReadScopeFromInput(int32_t& scope) {
 }
 
 char ConfigManagerWatch::HandleSetValue() {
+    Config* pConfig = Config::GetInstance();
+    if (pConfig == nullptr) {
+        SPR_LOG("Config instance is nullptr!\n");
+        return -1;
+    }
+
     std::string line;
     std::string nameSpace;
     std::string key;
@@ -125,12 +145,18 @@ char ConfigManagerWatch::HandleSetValue() {
         return -1;
     }
 
-    int ret = Config::GetInstance()->SetValueWithScope(nameSpace, key, value, scope, revision);
+    int ret = pConfig->SetValueWithScope(nameSpace, key, value, scope, revision);
     SPR_LOG("SetValueWithScope ret=%d, revision=%d\n", ret, revision);
     return 0;
 }
 
 char ConfigManagerWatch::HandleGetValue() {
+    Config* pConfig = Config::GetInstance();
+    if (pConfig == nullptr) {
+        SPR_LOG("Config instance is nullptr!\n");
+        return -1;
+    }
+
     std::string line;
     std::string nameSpace;
     std::string key;
@@ -151,12 +177,18 @@ char ConfigManagerWatch::HandleGetValue() {
         return -1;
     }
 
-    int ret = Config::GetInstance()->GetValue(nameSpace, key, value, "", scope, revision);
+    int ret = pConfig->GetValue(nameSpace, key, value, "", scope, revision);
     SPR_LOG("GetValue ret=%d, value=%s, scope=%d, revision=%d\n", ret, value.c_str(), scope, revision);
     return 0;
 }
 
 char ConfigManagerWatch::HandleListNamespace() {
+    Config* pConfig = Config::GetInstance();
+    if (pConfig == nullptr) {
+        SPR_LOG("Config instance is nullptr!\n");
+        return -1;
+    }
+
     std::string line;
     std::string nameSpace;
     std::map<std::string, std::string> items;
@@ -174,7 +206,7 @@ char ConfigManagerWatch::HandleListNamespace() {
         return -1;
     }
 
-    int ret = Config::GetInstance()->ListNamespace(nameSpace, items);
+    int ret = pConfig->ListNamespace(nameSpace, items);
     SPR_LOG("ListNamespace ret=%d, count=%d\n", ret, (int)items.size());
     for (std::map<std::string, std::string>::const_iterator it = items.begin(); it != items.end(); ++it) {
         SPR_LOG("  %s = %s\n", it->first.c_str(), it->second.c_str());
@@ -183,6 +215,12 @@ char ConfigManagerWatch::HandleListNamespace() {
 }
 
 char ConfigManagerWatch::HandleGetMeta() {
+    Config* pConfig = Config::GetInstance();
+    if (pConfig == nullptr) {
+        SPR_LOG("Config instance is nullptr!\n");
+        return -1;
+    }
+
     std::string line;
     std::string nameSpace;
     std::string key;
@@ -202,13 +240,19 @@ char ConfigManagerWatch::HandleGetMeta() {
         return -1;
     }
 
-    int ret = Config::GetInstance()->GetMeta(nameSpace, key, scope, revision);
+    int ret = pConfig->GetMeta(nameSpace, key, scope, revision);
     SPR_LOG("GetMeta ret=%d, scope=%d, revision=%d\n", ret, scope, revision);
     return 0;
 }
 
 char ConfigManagerWatch::HandleBackup() {
-    int ret = Config::GetInstance()->Backup();
+    Config* pConfig = Config::GetInstance();
+    if (pConfig == nullptr) {
+        SPR_LOG("Config instance is nullptr!\n");
+        return -1;
+    }
+
+    int ret = pConfig->Backup();
     SPR_LOG("Backup ret=%d\n", ret);
     return 0;
 }

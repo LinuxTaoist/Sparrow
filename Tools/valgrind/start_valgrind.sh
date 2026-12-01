@@ -52,7 +52,6 @@ done
 # 服务列表（与 Configs/General/init.conf 对应）
 SERVICES=(
     "logmanagersrv"
-    "bindermanagersrv"
     "mediatorsrv"
     "propertiessrv"
     "configmanagersrv"
