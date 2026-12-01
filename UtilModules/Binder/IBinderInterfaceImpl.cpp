@@ -321,10 +321,7 @@ void IBinderInterfaceImpl::Run() {
             continue;
         }
 
-        if (count < 0 && error != EINTR) {
-            BLOGE("recv failed, errno=%d\n", error);
-        }
-
+        BLOGW("connection lost, recv = %zd, retryMs = %dms, errno = %s\n", count, mRetryMs, strerror(error));
         Disconnect();
         close(fd);
         mSocketFd = -1;
