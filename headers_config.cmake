@@ -17,9 +17,10 @@ if (CMAKE_BUILD_TYPE STREQUAL "Release")
 
     # 单文件白名单配置
     # 使用方法：
-    #   - 在PUBLIC_HEADER_FILES中增加需要单独发布的头文件
+    #   - 在PUBLIC_HEADER_FILES中增加需要单独发布的文件
     #   - 适用于不希望整体开放目录的场景
     set(PUBLIC_HEADER_FILES
+        ${PROJECT_PATH}/Core/SprSigList.gen
         ${PROJECT_PATH}/UtilModules/Binder/Parcel.h
         ${PROJECT_PATH}/UtilModules/Binder/BinderLog.h
         ${PROJECT_PATH}/UtilModules/Binder/BinderDefs.h
