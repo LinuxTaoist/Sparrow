@@ -58,10 +58,6 @@ DebugInterface* DebugInterface::GetInstance() {
 int DebugInterface::Init() {
     if (!pIBinder) {
         pIBinder = std::make_shared<IBinderInterface>();
-        if (!pIBinder) {
-            SPR_LOGE("pIBinder is nullptr!\n");
-            return -1;
-        }
     }
     if (mEnable) {
         SPR_LOGW("Already initialized!\n");

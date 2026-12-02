@@ -14,6 +14,7 @@
 #include <cerrno>
 #include <cstddef>
 #include <algorithm>
+#include <iterator>
 #include <poll.h>
 #include <unistd.h>
 #include <sys/un.h>
@@ -196,11 +197,13 @@ void BinderInterfaceImpl::Run() {
         std::vector<pollfd> events;
         {
             std::lock_guard<std::mutex> lock(mMutex);
+            events.reserve(mClients.size() + 2);
             events.push_back({mListenFd, POLLIN, 0});
             events.push_back({mWakeFd, POLLIN, 0});
-            for (int32_t fd : mClients) {
-                events.push_back({fd, POLLIN, 0});
-            }
+            std::transform(mClients.begin(), mClients.end(), std::back_inserter(events),
+                [](int32_t fd) {
+                    return pollfd{fd, POLLIN, 0};
+                });
         }
 
         int32_t ready = poll(events.data(), events.size(), -1);
