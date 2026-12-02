@@ -13,14 +13,14 @@ PropertiesSrv 是 Sparrow 的属性管理服务，负责属性加载、读写、
 当业务模块需要跨进程共享配置参数，或需要动态调整日志等级、日志长度等运行属性时，就会用到它。
 
 ## 3. 怎么用
-业务模块通过 PublicAPIs 的 Property 接口访问属性，不需要直接操作 PropertiesSrv 内部共享内存结构。
+业务模块通过 PublicAPIs 的 PropertyInterface 接口访问属性，不需要直接操作 PropertiesSrv 内部共享内存结构。
 
 接口使用文档请看：
-- [Property](../../PublicAPIs/Property.md)
+- [PropertyInterface](../../PublicAPIs/PropertyInterface.md)
 
 相关实现入口：
-- [Property.h](../../../../PublicAPIs/Property.h)
-- [Property.cpp](../../../../PublicAPIs/Property.cpp)
+- [PropertyInterface.h](../../../../PublicAPIs/PropertyInterface.h)
+- [PropertyInterface.cpp](../../../../PublicAPIs/PropertyInterface.cpp)
 - [main_properties.cpp](../../../../Components/Basics/PropertiesSrv/main_properties.cpp)
 - [PropertyManager.h](../../../../Components/Basics/PropertiesSrv/PropertyManager.h)
 - [PropertyManager.cpp](../../../../Components/Basics/PropertiesSrv/PropertyManager.cpp)

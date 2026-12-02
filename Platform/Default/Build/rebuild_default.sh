@@ -20,7 +20,6 @@ rm -rf $PROJECT_PATH/Platform/$PROJECT_PLATFORM/3rdParty/sqlite/.sqlite_build
 rm -rf $OUTPUT_PATH/*
 
 mkdir -p $OUTPUT_PATH/Cache
-mkdir -p $OUTPUT_PATH/Include
 mkdir -p $OUTPUT_PATH/Etc
 mkdir -p $OUTPUT_PATH/Lib
 

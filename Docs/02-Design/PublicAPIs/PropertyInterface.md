@@ -1,7 +1,7 @@
-# Property
+# PropertyInterface
 
 ## 1. 这是做什么的
-Property 是 Sparrow 对外提供的属性读写接口。
+PropertyInterface 是 Sparrow 对外提供的属性读写接口。
 
 它主要做两件事：
 - 通过 Binder 客户端向 `property_service` 发送属性读写请求。
@@ -15,13 +15,13 @@ Property 是 Sparrow 对外提供的属性读写接口。
 
 | 类型 | 依赖项 | 说明 |
 |------|--------|------|
-| 头文件 | `Property.h` | 属性接口 |
-| 库文件 | `libpropertyapi.so` | Property 对外接口库 |
+| 头文件 | `PropertyInterface.h` | 属性接口 |
+| 库文件 | `libpropertyapi.so` | PropertyInterface 对外接口库 |
 
 **典型流程**
 
 1. 获取接口实例
-	- 调用 `Property::GetInstance()` 获取单例对象。
+	- 调用 `PropertyInterface::GetInstance()` 获取单例对象。
 	- 初始化阶段会自动连接 `property_service`。
 
 2. 执行属性读写
@@ -37,9 +37,9 @@ Property 是 Sparrow 对外提供的属性读写接口。
 1. 设置和读取属性
 
 ```cpp
-#include "Property.h"
+#include "PropertyInterface.h"
 
-Property* prop = Property::GetInstance();
+PropertyInterface* prop = PropertyInterface::GetInstance();
 if (prop == nullptr) {
     return -1;
 }
@@ -64,10 +64,10 @@ if (prop->GetProperties(allProps) == 0) {
 ```
 
 **参考代码**
-- 接口定义: [Property.h](../../../PublicAPIs/Property.h)
-- 接口实现: [Property.cpp](../../../PublicAPIs/Property.cpp)
+- 接口定义: [PropertyInterface.h](../../../PublicAPIs/PropertyInterface.h)
+- 接口实现: [PropertyInterface.cpp](../../../PublicAPIs/PropertyInterface.cpp)
 
 ## 4. 要注意什么
-- 构造阶段若 `InitializeClientBinder("property_service", ...)` 失败，接口会被置为不可用，后续方法直接返回 -1，参考 [Property.cpp:47](../../../PublicAPIs/Property.cpp#L47)
-- `GetProperty`失败时， 会返回 `defaultValue`，参考 [Property.cpp:98](../../../PublicAPIs/Property.cpp#L98)
+- 构造阶段若 `InitializeClientBinder("property_service", ...)` 失败，接口会被置为不可用，后续方法直接返回 -1，参考 [PropertyInterface.cpp:47](../../../PublicAPIs/PropertyInterface.cpp#L47)
+- `GetProperty`失败时， 会返回 `defaultValue`，参考 [PropertyInterface.cpp:98](../../../PublicAPIs/PropertyInterface.cpp#L98)
 

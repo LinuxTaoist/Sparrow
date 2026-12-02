@@ -2,27 +2,27 @@
  *---------------------------------------------------------------------------------------------------------------------
  *  @copyright Copyright (c) 2022  <dx_65535@163.com>.
  *
- *  @file       : Property.h
+ *  @file       : PropertyInterface.h
  *  @author     : Xiang.D (dx_65535@163.com)
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2024/04/01
  *---------------------------------------------------------------------------------------------------------------------
  */
-#ifndef __PROPERTY_H__
-#define __PROPERTY_H__
+#ifndef __PROPERTY_INTERFACE_H__
+#define __PROPERTY_INTERFACE_H__
 
 #include <map>
 #include <string>
 
-class Property {
+class PropertyInterface {
 public:
     /**
      * @brief Get the Instance object
      *
      * @return object
      */
-    static Property* GetInstance();
+    static PropertyInterface* GetInstance();
 
     /**
      * @brief  Initialize Property interface
@@ -78,12 +78,12 @@ private:
     /**
      * @brief Constructor
      */
-    Property();
+    PropertyInterface();
 
     /**
      * @brief Destructor
      */
-    ~Property();
+    ~PropertyInterface();
 };
 
-#endif // __PROPERTY_H__
+#endif // __PROPERTY_INTERFACE_H__

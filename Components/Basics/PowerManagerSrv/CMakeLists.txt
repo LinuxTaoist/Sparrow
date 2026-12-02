@@ -7,7 +7,7 @@ set_target_properties       (BinPowerManagerSrv PROPERTIES OUTPUT_NAME          
 target_include_directories  (BinPowerManagerSrv PRIVATE ${PROJECT_PATH}/Util
                                                         ${PROJECT_PATH}/Core
                                                         ${PROJECT_PATH}/3rdAdapter
-                                                        ${PROJECT_PATH}/PrivateAPIs
+                                                        ${PROJECT_PATH}/PublicAPIs
                                                         ${PROJECT_PATH}/UtilModules/Binder
                                                         ${PROJECT_PATH}/Hardware/Common/inc
                                                         ${PROJECT_PATH}/UtilModules/EpollEventHandler)

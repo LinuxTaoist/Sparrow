@@ -4,7 +4,6 @@ include_directories (${PROJECT_PATH}/Core)
 include_directories (${PROJECT_PATH}/Util)
 include_directories (${PROJECT_PATH}/3rdAdapter)
 include_directories (${PROJECT_PATH}/PublicAPIs)
-include_directories (${PROJECT_PATH}/PrivateAPIs)
 include_directories (${PROJECT_PATH}/UtilModules/EpollEventHandler)
 
 ## Bin 01_proc_guard

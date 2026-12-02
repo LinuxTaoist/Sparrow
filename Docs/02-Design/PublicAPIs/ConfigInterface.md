@@ -1,7 +1,7 @@
-# Config
+# ConfigInterface
 
 ## 1. 这是做什么的
-Config 是 Sparrow 对外提供的配置读写接口。
+ConfigInterface 是 Sparrow 对外提供的配置读写接口。
 
 它主要做两件事：
 - 通过 Binder 客户端向 ConfigManager 服务发送配置读写请求。
@@ -15,13 +15,13 @@ Config 是 Sparrow 对外提供的配置读写接口。
 
 | 类型 | 依赖项 | 说明 |
 |------|--------|------|
-| 头文件 | Config.h | 配置接口 |
-| 库文件 | libconfigapi.so | Config 对外接口库 |
+| 头文件 | ConfigInterface.h | 配置接口 |
+| 库文件 | libconfigapi.so | ConfigInterface 对外接口库 |
 
 **典型流程**
 
 1. 获取接口实例
-	- 调用 Config::GetInstance() 获取单例对象。
+	- 调用 ConfigInterface::GetInstance() 获取单例对象。
 	- 初始化阶段会自动连接 SRV_NAME_CONFIG_MANAGER 服务。
 
 2. 执行配置读写
@@ -39,9 +39,9 @@ Config 是 Sparrow 对外提供的配置读写接口。
 1. 字符串配置读写
 
 ```cpp
-#include "Config.h"
+#include "ConfigInterface.h"
 
-Config* cfg = Config::GetInstance();
+ConfigInterface* cfg = ConfigInterface::GetInstance();
 if (cfg == nullptr) {
     return -1;
 }
@@ -72,13 +72,13 @@ if (cfg->GetIntValue("retry_interval_sec", retry, 10, "cloud") != 0) {
 ```
 
 **参考代码**
-- 接口定义: [Config.h](../../../PublicAPIs/Config.h)
-- 接口实现: [Config.cpp](../../../PublicAPIs/Config.cpp)
+- 接口定义: [ConfigInterface.h](../../../PublicAPIs/ConfigInterface.h)
+- 接口实现: [ConfigInterface.cpp](../../../PublicAPIs/ConfigInterface.cpp)
 
 ## 4. 要注意什么
-- 构造阶段若 InitializeClientBinder(SRV_NAME_CONFIG_MANAGER, ...) 失败，接口会被置为不可用，后续方法直接返回 -1，参考 [PublicAPIs/Config.cpp](../../../PublicAPIs/Config.cpp#L47)
-- key 版 SetValue 会默认写入 DEFAULT_NAMESPACE，且 scope 默认走 USER 层，参考 [PublicAPIs/Config.cpp](../../../PublicAPIs/Config.cpp#L86)
-- 所有同步请求通过 ProcLockGuard(gPMutex, gTMutex) 串行保护，避免并发请求冲突，参考 [PublicAPIs/Config.cpp](../../../PublicAPIs/Config.cpp#L145)
-- GetValue 和 typed Get 在失败时会回填 defaultValue，但接口返回值仍是 -1，需要同时判断返回值和输出参数，参考 [PublicAPIs/Config.cpp](../../../PublicAPIs/Config.cpp#L193)
-- GetMeta 只返回 scope 和 revision，不返回 value，参考 [PublicAPIs/Config.cpp](../../../PublicAPIs/Config.cpp#L384)
+- 构造阶段若 InitializeClientBinder(SRV_NAME_CONFIG_MANAGER, ...) 失败，接口会被置为不可用，后续方法直接返回 -1，参考 [PublicAPIs/ConfigInterface.cpp](../../../PublicAPIs/ConfigInterface.cpp#L47)
+- key 版 SetValue 会默认写入 DEFAULT_NAMESPACE，且 scope 默认走 USER 层，参考 [PublicAPIs/ConfigInterface.cpp](../../../PublicAPIs/ConfigInterface.cpp#L86)
+- 所有同步请求通过 ProcLockGuard(gPMutex, gTMutex) 串行保护，避免并发请求冲突，参考 [PublicAPIs/ConfigInterface.cpp](../../../PublicAPIs/ConfigInterface.cpp#L145)
+- GetValue 和 typed Get 在失败时会回填 defaultValue，但接口返回值仍是 -1，需要同时判断返回值和输出参数，参考 [PublicAPIs/ConfigInterface.cpp](../../../PublicAPIs/ConfigInterface.cpp#L193)
+- GetMeta 只返回 scope 和 revision，不返回 value，参考 [PublicAPIs/ConfigInterface.cpp](../../../PublicAPIs/ConfigInterface.cpp#L384)
 - 当前 PublicAPI 没有对外 Delete 接口，配置删除不在业务侧开放能力范围内。

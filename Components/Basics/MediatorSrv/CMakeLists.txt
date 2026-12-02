@@ -6,7 +6,7 @@ add_executable              (BinMediatorSrv ${SRC_MEDIATOR_SRV_PATH})
 target_include_directories  (BinMediatorSrv PRIVATE ${PROJECT_PATH}/Core
                                             ${PROJECT_PATH}/Util
                                             ${PROJECT_PATH}/3rdAdapter
-                                            ${PROJECT_PATH}/PrivateAPIs
+                                            ${PROJECT_PATH}/PublicAPIs
                                             ${PROJECT_PATH}/UtilModules/Binder
                                             ${PROJECT_PATH}/UtilModules/EpollEventHandler)
 set_target_properties       (BinMediatorSrv PROPERTIES OUTPUT_NAME "mediatorsrv")

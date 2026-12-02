@@ -4,24 +4,26 @@ project(Sparrow)
 # 兼容CMAKE旧版本
 cmake_policy(SET CMP0046 OLD)
 
-## 路径设置
-set(PROJECT_PATH ${CMAKE_CURRENT_SOURCE_DIR})
-set(PLATFORM_OPTIONS_PATH ${PROJECT_PATH}/Platform/${PROJECT_PLATFORM}/Build/Options)
-
-## 包含配置文件
-include(${PROJECT_PATH}/version.cmake)
-include(${PROJECT_PATH}/modules_config.cmake)
-include(${PLATFORM_OPTIONS_PATH}/${PROJECT_PLATFORM}_modules_config.cmake)
-include(${PLATFORM_OPTIONS_PATH}/${PROJECT_PLATFORM}_compile_options.cmake)
-
 ## 设置全局位置无关代码标志
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 ## 保存输出路径
 set(ETC_OUTPUT_PATH         ${OUTPUT_PATH}/Etc)
+set(HEADERS_OUTPUT_PATH     ${OUTPUT_PATH}/Inc)
 set(LIBRARY_OUTPUT_PATH     ${OUTPUT_PATH}/Lib)
 set(EXECUTABLE_OUTPUT_PATH  ${OUTPUT_PATH}/Bin)
+
+## 路径设置
+set(PROJECT_PATH ${CMAKE_CURRENT_SOURCE_DIR})
+set(PLATFORM_OPTIONS_PATH ${PROJECT_PATH}/Platform/${PROJECT_PLATFORM}/Build/Options)
+
+## 包含配置文件
+include(${PROJECT_PATH}/version.cmake)
+include(${PROJECT_PATH}/headers_config.cmake)
+include(${PROJECT_PATH}/modules_config.cmake)
+include(${PLATFORM_OPTIONS_PATH}/${PROJECT_PLATFORM}_modules_config.cmake)
+include(${PLATFORM_OPTIONS_PATH}/${PROJECT_PLATFORM}_compile_options.cmake)
 
 ## 链接库路径
 link_directories(${OUTPUT_PATH}/Lib)

@@ -2,7 +2,7 @@
  *---------------------------------------------------------------------------------------------------------------------
  *  @copyright Copyright (c) 2022  <dx_65535@163.com>.
  *
- *  @file       : Config.cpp
+ *  @file       : ConfigInterface.cpp
  *  @author     : Xiang.D (dx_65535@163.com)
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
@@ -14,7 +14,7 @@
 #include <string.h>
 #include <unistd.h>
 #include <sys/types.h>
-#include "Config.h"
+#include "ConfigInterface.h"
 #include "CommonMacros.h"
 #include "CoreTypeDefs.h"
 #include "IBinderInterface.h"
@@ -31,12 +31,12 @@ using namespace GeneralUtils;
 static std::atomic<bool> gObjAlive(true);
 static std::shared_ptr<IBinderInterface> pIBinder = nullptr;
 
-Config::Config() {
+ConfigInterface::ConfigInterface() {
     mEnable = false;
     pIBinder = std::make_shared<IBinderInterface>();
 }
 
-Config::~Config() {
+ConfigInterface::~ConfigInterface() {
     if (mEnable) {
         Deinit();
     }
@@ -44,16 +44,16 @@ Config::~Config() {
     gObjAlive = false;
 }
 
-Config* Config::GetInstance() {
+ConfigInterface* ConfigInterface::GetInstance() {
     if (!gObjAlive) {
         return nullptr;
     }
 
-    static Config instance;
+    static ConfigInterface instance;
     return &instance;
 }
 
-int Config::Init() {
+int ConfigInterface::Init() {
     if (!pIBinder) {
         pIBinder = std::make_shared<IBinderInterface>();
         if (!pIBinder) {
@@ -78,7 +78,7 @@ int Config::Init() {
     return 0;
 }
 
-int Config::Deinit() {
+int ConfigInterface::Deinit() {
     if (!pIBinder) {
         SPR_LOGE("pIBinder is nullptr!\n");
         return -1;
@@ -98,7 +98,7 @@ int Config::Deinit() {
     return 0;
 }
 
-bool Config::EnsureConnected() const {
+bool ConfigInterface::EnsureConnected() const {
     if (mEnable && pIBinder) {
         return true;
     }
@@ -107,55 +107,55 @@ bool Config::EnsureConnected() const {
     return false;
 }
 
-int Config::SetValue(const std::string& nameSpace, const std::string& key, const std::string& value) {
+int ConfigInterface::SetValue(const std::string& nameSpace, const std::string& key, const std::string& value) {
     return SetValueWithScope(nameSpace, key, value, ::CONFIG_SCOPE_USER);
 }
 
-int Config::SetValue(const std::string& key, const std::string& value) {
+int ConfigInterface::SetValue(const std::string& key, const std::string& value) {
     return SetValue(DEFAULT_NAMESPACE, key, value);
 }
 
-int Config::SetStrValue(const std::string& key, const std::string& value,
+int ConfigInterface::SetStrValue(const std::string& key, const std::string& value,
                         int32_t scope, const std::string& nameSpace) {
     return SetValueWithScope(nameSpace, key, value, scope);
 }
 
-int Config::SetBoolValue(const std::string& key, bool value,
+int ConfigInterface::SetBoolValue(const std::string& key, bool value,
                          int32_t scope, const std::string& nameSpace) {
     int32_t revision = 0;
     return SetTypedValueWithScope(nameSpace, key, &value, static_cast<int32_t>(sizeof(bool)),
                                   ::CONFIG_VALUE_TYPE_BOOL, scope, revision);
 }
 
-int Config::SetIntValue(const std::string& key, int32_t value,
+int ConfigInterface::SetIntValue(const std::string& key, int32_t value,
                         int32_t scope, const std::string& nameSpace) {
     int32_t revision = 0;
     return SetTypedValueWithScope(nameSpace, key, &value, static_cast<int32_t>(sizeof(int32_t)),
                                   ::CONFIG_VALUE_TYPE_INT32, scope, revision);
 }
 
-int Config::SetInt64Value(const std::string& key, int64_t value,
+int ConfigInterface::SetInt64Value(const std::string& key, int64_t value,
                           int32_t scope, const std::string& nameSpace) {
     int32_t revision = 0;
     return SetTypedValueWithScope(nameSpace, key, &value, static_cast<int32_t>(sizeof(int64_t)),
                                   ::CONFIG_VALUE_TYPE_INT64, scope, revision);
 }
 
-int Config::SetFloatValue(const std::string& key, float value,
+int ConfigInterface::SetFloatValue(const std::string& key, float value,
                           int32_t scope, const std::string& nameSpace) {
     int32_t revision = 0;
     return SetTypedValueWithScope(nameSpace, key, &value, static_cast<int32_t>(sizeof(float)),
                                   ::CONFIG_VALUE_TYPE_FLOAT, scope, revision);
 }
 
-int Config::SetDoubleValue(const std::string& key, double value,
+int ConfigInterface::SetDoubleValue(const std::string& key, double value,
                            int32_t scope, const std::string& nameSpace) {
     int32_t revision = 0;
     return SetTypedValueWithScope(nameSpace, key, &value, static_cast<int32_t>(sizeof(double)),
                                   ::CONFIG_VALUE_TYPE_DOUBLE, scope, revision);
 }
 
-int Config::SetValueWithScope(const std::string& nameSpace, const std::string& key,
+int ConfigInterface::SetValueWithScope(const std::string& nameSpace, const std::string& key,
                               const std::string& value, int32_t scope, int32_t& revision) {
     if (!EnsureConnected()) {
         SPR_LOGE("Config service is disable!\n");
@@ -177,7 +177,7 @@ int Config::SetValueWithScope(const std::string& nameSpace, const std::string& k
     return ret;
 }
 
-int Config::SetTypedValueWithScope(const std::string& nameSpace, const std::string& key,
+int ConfigInterface::SetTypedValueWithScope(const std::string& nameSpace, const std::string& key,
                                    const void* valueData, int32_t valueSize,
                                    int32_t valueType, int32_t scope, int32_t& revision) {
     if (!EnsureConnected()) {
@@ -202,13 +202,13 @@ int Config::SetTypedValueWithScope(const std::string& nameSpace, const std::stri
     return ret;
 }
 
-int Config::SetValueWithScope(const std::string& nameSpace, const std::string& key,
+int ConfigInterface::SetValueWithScope(const std::string& nameSpace, const std::string& key,
                               const std::string& value, int32_t scope) {
     int32_t revision = 0;
     return SetValueWithScope(nameSpace, key, value, scope, revision);
 }
 
-int Config::GetValue(const std::string& nameSpace, const std::string& key,
+int ConfigInterface::GetValue(const std::string& nameSpace, const std::string& key,
                      std::string& value, const std::string& defaultValue, int32_t& scope, int32_t& revision) {
     if (!EnsureConnected()) {
         value = defaultValue;
@@ -237,24 +237,24 @@ int Config::GetValue(const std::string& nameSpace, const std::string& key,
     return ret;
 }
 
-int Config::GetValue(const std::string& nameSpace, const std::string& key,
+int ConfigInterface::GetValue(const std::string& nameSpace, const std::string& key,
                      std::string& value, const std::string& defaultValue, int32_t& scope) {
     int32_t revision = 0;
     return GetValue(nameSpace, key, value, defaultValue, scope, revision);
 }
 
-int Config::GetValue(const std::string& nameSpace, const std::string& key,
+int ConfigInterface::GetValue(const std::string& nameSpace, const std::string& key,
                      std::string& value, const std::string& defaultValue) {
     int32_t scope = ::CONFIG_SCOPE_DEFAULT;
     int32_t revision = 0;
     return GetValue(nameSpace, key, value, defaultValue, scope, revision);
 }
 
-int Config::GetValue(const std::string& key, std::string& value, const std::string& defaultValue) {
+int ConfigInterface::GetValue(const std::string& key, std::string& value, const std::string& defaultValue) {
     return GetValue(DEFAULT_NAMESPACE, key, value, defaultValue);
 }
 
-int Config::GetBoolValue(const std::string& key, bool& value,
+int ConfigInterface::GetBoolValue(const std::string& key, bool& value,
                          bool defaultValue, const std::string& nameSpace) {
     int32_t scope = ::CONFIG_SCOPE_DEFAULT;
     int32_t revision = 0;
@@ -266,7 +266,7 @@ int Config::GetBoolValue(const std::string& key, bool& value,
     return ret;
 }
 
-int Config::GetIntValue(const std::string& key, int32_t& value,
+int ConfigInterface::GetIntValue(const std::string& key, int32_t& value,
                         int32_t defaultValue, const std::string& nameSpace) {
     int32_t scope = ::CONFIG_SCOPE_DEFAULT;
     int32_t revision = 0;
@@ -278,7 +278,7 @@ int Config::GetIntValue(const std::string& key, int32_t& value,
     return ret;
 }
 
-int Config::GetInt64Value(const std::string& key, int64_t& value,
+int ConfigInterface::GetInt64Value(const std::string& key, int64_t& value,
                           int64_t defaultValue, const std::string& nameSpace) {
     int32_t scope = ::CONFIG_SCOPE_DEFAULT;
     int32_t revision = 0;
@@ -290,7 +290,7 @@ int Config::GetInt64Value(const std::string& key, int64_t& value,
     return ret;
 }
 
-int Config::GetFloatValue(const std::string& key, float& value,
+int ConfigInterface::GetFloatValue(const std::string& key, float& value,
                           float defaultValue, const std::string& nameSpace) {
     int32_t scope = ::CONFIG_SCOPE_DEFAULT;
     int32_t revision = 0;
@@ -302,7 +302,7 @@ int Config::GetFloatValue(const std::string& key, float& value,
     return ret;
 }
 
-int Config::GetDoubleValue(const std::string& key, double& value,
+int ConfigInterface::GetDoubleValue(const std::string& key, double& value,
                            double defaultValue, const std::string& nameSpace) {
     int32_t scope = ::CONFIG_SCOPE_DEFAULT;
     int32_t revision = 0;
@@ -314,7 +314,7 @@ int Config::GetDoubleValue(const std::string& key, double& value,
     return ret;
 }
 
-int Config::GetTypedValue(const std::string& nameSpace, const std::string& key,
+int ConfigInterface::GetTypedValue(const std::string& nameSpace, const std::string& key,
                           void* valueData, int32_t valueSize,
                           int32_t valueType, int32_t& scope, int32_t& revision) {
     if (!EnsureConnected()) {
@@ -358,7 +358,7 @@ int Config::GetTypedValue(const std::string& nameSpace, const std::string& key,
     return 0;
 }
 
-int Config::ListNamespace(const std::string& nameSpace, std::map<std::string, std::string>& items) {
+int ConfigInterface::ListNamespace(const std::string& nameSpace, std::map<std::string, std::string>& items) {
     if (!EnsureConnected()) {
         SPR_LOGE("Config service is disable!\n");
         return -1;
@@ -388,7 +388,7 @@ int Config::ListNamespace(const std::string& nameSpace, std::map<std::string, st
     return ret;
 }
 
-int Config::DeleteValue(const std::string& nameSpace, const std::string& key,
+int ConfigInterface::DeleteValue(const std::string& nameSpace, const std::string& key,
                         int32_t scope, int32_t& revision) {
     if (!EnsureConnected()) {
         SPR_LOGE("Config service is disable!\n");
@@ -409,13 +409,13 @@ int Config::DeleteValue(const std::string& nameSpace, const std::string& key,
     return ret;
 }
 
-int Config::DeleteValue(const std::string& nameSpace, const std::string& key,
+int ConfigInterface::DeleteValue(const std::string& nameSpace, const std::string& key,
                         int32_t scope) {
     int32_t revision = 0;
     return DeleteValue(nameSpace, key, scope, revision);
 }
 
-int Config::GetMeta(const std::string& nameSpace, const std::string& key, int32_t& scope, int32_t& revision) {
+int ConfigInterface::GetMeta(const std::string& nameSpace, const std::string& key, int32_t& scope, int32_t& revision) {
     if (!EnsureConnected()) {
         SPR_LOGE("Config service is disable!\n");
         return -1;
@@ -435,7 +435,7 @@ int Config::GetMeta(const std::string& nameSpace, const std::string& key, int32_
     return ret;
 }
 
-int Config::Backup() {
+int ConfigInterface::Backup() {
     if (!EnsureConnected()) {
         SPR_LOGE("Config service is disable!\n");
         return -1;

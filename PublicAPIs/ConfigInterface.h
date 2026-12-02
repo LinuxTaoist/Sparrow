@@ -2,15 +2,15 @@
  *---------------------------------------------------------------------------------------------------------------------
  *  @copyright Copyright (c) 2022  <dx_65535@163.com>.
  *
- *  @file       : Config.h
+ *  @file       : ConfigInterface.h
  *  @author     : Xiang.D (dx_65535@163.com)
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2026/06/20
  *---------------------------------------------------------------------------------------------------------------------
  */
-#ifndef __CONFIG_H__
-#define __CONFIG_H__
+#ifndef __CONFIG_INTERFACE_H__
+#define __CONFIG_INTERFACE_H__
 
 #include <map>
 #include <string>
@@ -20,14 +20,14 @@
 
 #define DEFAULT_NAMESPACE "global"
 
-class Config {
+class ConfigInterface {
 public:
     /**
      * @brief Get the Instance object
      *
      * @return object
      */
-    static Config* GetInstance();
+    static ConfigInterface* GetInstance();
 
     /**
      * @brief  Initialize Config interface
@@ -235,12 +235,12 @@ private:
     /**
      * @brief Constructor
      */
-    Config();
+    ConfigInterface();
 
     /**
      * @brief Destructor
      */
-    ~Config();
+    ~ConfigInterface();
 
     bool EnsureConnected() const;
 
@@ -255,4 +255,4 @@ private:
     bool mEnable;
 };
 
-#endif // __CONFIG_H__
+#endif // __CONFIG_INTERFACE_H__

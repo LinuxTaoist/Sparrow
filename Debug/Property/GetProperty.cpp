@@ -11,7 +11,7 @@
  */
 #include <string>
 #include <stdio.h>
-#include "Property.h"
+#include "PropertyInterface.h"
 
 #define SPR_LOG(fmt, args...)  printf(fmt, ##args)
 
@@ -21,7 +21,7 @@ int main(int argc, const char* argv[]) {
         return -1;
     }
 
-    Property* pProperty = Property::GetInstance();
+    PropertyInterface* pProperty = PropertyInterface::GetInstance();
     if (pProperty == nullptr || pProperty->Init() != 0) {
         SPR_LOG("Init property failed\n");
         return -1;

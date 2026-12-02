@@ -6,7 +6,7 @@ add_executable              (BinMainSpr ${SRC_SPARROW_SRV_PATH})
 target_include_directories  (BinMainSpr PRIVATE ${PROJECT_PATH}/Util
                                                 ${PROJECT_PATH}/Core
                                                 ${PROJECT_PATH}/3rdAdapter
-                                                ${PROJECT_PATH}/PrivateAPIs
+                                                ${PROJECT_PATH}/PublicAPIs
                                                 ${PROJECT_PATH}/UtilModules/EpollEventHandler)
 
 set_target_properties       (BinMainSpr PROPERTIES OUTPUT_NAME "sparrowsrv")

@@ -2,7 +2,7 @@
  *---------------------------------------------------------------------------------------------------------------------
  *  @copyright Copyright (c) 2022  <dx_65535@163.com>.
  *
- *  @file       : Property.cpp
+ *  @file       : PropertyInterface.cpp
  *  @author     : Xiang.D (dx_65535@163.com)
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
@@ -13,7 +13,7 @@
 #include <memory>
 #include <unistd.h>
 #include <sys/types.h>
-#include "Property.h"
+#include "PropertyInterface.h"
 #include "CommonMacros.h"
 #include "CoreTypeDefs.h"
 #include "IBinderInterface.h"
@@ -31,12 +31,12 @@ static bool mEnable;
 static std::atomic<bool> gObjAlive(true);
 static std::shared_ptr<IBinderInterface> pIBinder = nullptr;
 
-Property::Property() {
+PropertyInterface::PropertyInterface() {
     mEnable = false;
     pIBinder = std::make_shared<IBinderInterface>();
 }
 
-Property::~Property() {
+PropertyInterface::~PropertyInterface() {
     if (mEnable) {
         Deinit();
     }
@@ -44,16 +44,16 @@ Property::~Property() {
     gObjAlive = false;
 }
 
-Property* Property::GetInstance() {
+PropertyInterface* PropertyInterface::GetInstance() {
     if (!gObjAlive) {
         return nullptr;
     }
 
-    static Property instance;
+    static PropertyInterface instance;
     return &instance;
 }
 
-int Property::Init() {
+int PropertyInterface::Init() {
     if (!pIBinder) {
         pIBinder = std::make_shared<IBinderInterface>();
         if (!pIBinder) {
@@ -77,7 +77,7 @@ int Property::Init() {
     return 0;
 }
 
-int Property::Deinit() {
+int PropertyInterface::Deinit() {
     if (!pIBinder) {
         SPR_LOGE("pIBinder is nullptr!\n");
         return -1;
@@ -97,7 +97,7 @@ int Property::Deinit() {
     return 0;
 }
 
-int Property::SetProperty(const std::string& key, const std::string& value) {
+int PropertyInterface::SetProperty(const std::string& key, const std::string& value) {
     if (!mEnable || !pIBinder) {
         SPR_LOGE("Property is disable!\n");
         return -1;
@@ -115,7 +115,7 @@ int Property::SetProperty(const std::string& key, const std::string& value) {
     return ret;
 }
 
-int Property::GetProperty(const std::string& key, std::string& value, const std::string& defaultValue) {
+int PropertyInterface::GetProperty(const std::string& key, std::string& value, const std::string& defaultValue) {
     if (!mEnable || !pIBinder) {
         SPR_LOGE("Property is disable!\n");
         return -1;
@@ -134,7 +134,7 @@ int Property::GetProperty(const std::string& key, std::string& value, const std:
     return ret;
 }
 
-int Property::GetProperties(std::map<std::string, std::string>& properties) {
+int PropertyInterface::GetProperties(std::map<std::string, std::string>& properties) {
     if (!mEnable || !pIBinder) {
         SPR_LOGE("Property is disable!\n");
         return -1;
@@ -163,7 +163,7 @@ int Property::GetProperties(std::map<std::string, std::string>& properties) {
     return ret;
 }
 
-int Property::DumpProperties() {
+int PropertyInterface::DumpProperties() {
     if (!mEnable || !pIBinder) {
         SPR_LOGE("Property is disable!\n");
         return -1;

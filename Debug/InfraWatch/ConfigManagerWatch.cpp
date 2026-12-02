@@ -18,7 +18,7 @@
 #include <ctype.h>
 #include "InfraCommon.h"
 #include "CoreTypeDefs.h"
-#include "Config.h"
+#include "ConfigInterface.h"
 #include "ConfigManagerWatch.h"
 
 using namespace InternalDefs;
@@ -31,14 +31,14 @@ ConfigManagerWatch& ConfigManagerWatch::GetInstance() {
 }
 
 void ConfigManagerWatch::SetUp() {
-    Config* pConfig = Config::GetInstance();
+    ConfigInterface* pConfig = ConfigInterface::GetInstance();
     if (pConfig == nullptr || pConfig->Init() != 0) {
         SPR_LOG("Config init failed!\n");
     }
 }
 
 void ConfigManagerWatch::TearDown() {
-    Config* pConfig = Config::GetInstance();
+    ConfigInterface* pConfig = ConfigInterface::GetInstance();
     if (pConfig != nullptr) {
         (void)pConfig->Deinit();
     }
@@ -115,7 +115,7 @@ int ConfigManagerWatch::ReadScopeFromInput(int32_t& scope) {
 }
 
 char ConfigManagerWatch::HandleSetValue() {
-    Config* pConfig = Config::GetInstance();
+    ConfigInterface* pConfig = ConfigInterface::GetInstance();
     if (pConfig == nullptr) {
         SPR_LOG("Config instance is nullptr!\n");
         return -1;
@@ -151,7 +151,7 @@ char ConfigManagerWatch::HandleSetValue() {
 }
 
 char ConfigManagerWatch::HandleGetValue() {
-    Config* pConfig = Config::GetInstance();
+    ConfigInterface* pConfig = ConfigInterface::GetInstance();
     if (pConfig == nullptr) {
         SPR_LOG("Config instance is nullptr!\n");
         return -1;
@@ -183,7 +183,7 @@ char ConfigManagerWatch::HandleGetValue() {
 }
 
 char ConfigManagerWatch::HandleListNamespace() {
-    Config* pConfig = Config::GetInstance();
+    ConfigInterface* pConfig = ConfigInterface::GetInstance();
     if (pConfig == nullptr) {
         SPR_LOG("Config instance is nullptr!\n");
         return -1;
@@ -215,7 +215,7 @@ char ConfigManagerWatch::HandleListNamespace() {
 }
 
 char ConfigManagerWatch::HandleGetMeta() {
-    Config* pConfig = Config::GetInstance();
+    ConfigInterface* pConfig = ConfigInterface::GetInstance();
     if (pConfig == nullptr) {
         SPR_LOG("Config instance is nullptr!\n");
         return -1;
@@ -246,7 +246,7 @@ char ConfigManagerWatch::HandleGetMeta() {
 }
 
 char ConfigManagerWatch::HandleBackup() {
-    Config* pConfig = Config::GetInstance();
+    ConfigInterface* pConfig = ConfigInterface::GetInstance();
     if (pConfig == nullptr) {
         SPR_LOG("Config instance is nullptr!\n");
         return -1;

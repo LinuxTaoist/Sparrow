@@ -11,7 +11,7 @@ add_executable  (BinLogManagerSrv  ${SRC_LOG_SRV_PATH}
 target_include_directories  (BinLogManagerSrv PRIVATE  ${PROJECT_PATH}/Util
                                                         ${PROJECT_PATH}/Core
                                                         ${PROJECT_PATH}/3rdAdapter
-                                                        ${PROJECT_PATH}/PrivateAPIs
+                                                        ${PROJECT_PATH}/PublicAPIs
                                                         ${PROJECT_PATH}/UtilModules/IniParser
                                                         ${PROJECT_PATH}/UtilModules/EpollEventHandler)
 set_target_properties       (BinLogManagerSrv PROPERTIES OUTPUT_NAME "logmanagersrv")

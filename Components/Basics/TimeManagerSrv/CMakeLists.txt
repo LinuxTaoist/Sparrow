@@ -7,7 +7,7 @@ set_target_properties       (BinTimeManagerSrv PROPERTIES OUTPUT_NAME "timemanag
 target_include_directories  (BinTimeManagerSrv PRIVATE ${PROJECT_PATH}/Util
                                                        ${PROJECT_PATH}/Core
                                                        ${PROJECT_PATH}/3rdAdapter
-                                                       ${PROJECT_PATH}/PrivateAPIs
+                                                       ${PROJECT_PATH}/PublicAPIs
                                                        ${PROJECT_PATH}/UtilModules/EpollEventHandler)
 target_link_libraries       (BinTimeManagerSrv LibSprCore LibSprMain rt pthread)
 add_dependencies            (BinTimeManagerSrv LibSprCore LibSprMain)

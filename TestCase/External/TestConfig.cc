@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 #include "gtest/gtest.h"
-#include "Config.h"
+#include "ConfigInterface.h"
 
 
 namespace {
@@ -47,13 +47,13 @@ public:
     }
 
     void SetUp() override {
-        Config* cfg = Config::GetInstance();
+        ConfigInterface* cfg = ConfigInterface::GetInstance();
         ASSERT_TRUE(cfg != nullptr);
         ASSERT_EQ(cfg->Init(), 0);
     }
 
     void TearDown() override {
-        Config* cfg = Config::GetInstance();
+        ConfigInterface* cfg = ConfigInterface::GetInstance();
         if (cfg == nullptr || mNamespace.empty()) {
             return;
         }
@@ -82,7 +82,7 @@ private:
 };
 
 TEST_F(TestConfigApi, SetAndGetUserValue) {
-    Config* cfg = Config::GetInstance();
+    ConfigInterface* cfg = ConfigInterface::GetInstance();
     ASSERT_TRUE(cfg != nullptr);
     std::string nameSpace = MakeUniqueNamespace("cloud");
     SetNamespace(nameSpace);
@@ -102,7 +102,7 @@ TEST_F(TestConfigApi, SetAndGetUserValue) {
 }
 
 TEST_F(TestConfigApi, LayeredFallbackWorks) {
-    Config* cfg = Config::GetInstance();
+    ConfigInterface* cfg = ConfigInterface::GetInstance();
     ASSERT_TRUE(cfg != nullptr);
     std::string nameSpace = MakeUniqueNamespace("net");
     SetNamespace(nameSpace);
@@ -124,7 +124,7 @@ TEST_F(TestConfigApi, LayeredFallbackWorks) {
 }
 
 TEST_F(TestConfigApi, ListNamespaceReturnsEffectiveValues) {
-    Config* cfg = Config::GetInstance();
+    ConfigInterface* cfg = ConfigInterface::GetInstance();
     ASSERT_TRUE(cfg != nullptr);
     std::string nameSpace = MakeUniqueNamespace("veh");
     SetNamespace(nameSpace);
@@ -142,7 +142,7 @@ TEST_F(TestConfigApi, ListNamespaceReturnsEffectiveValues) {
 }
 
 TEST_F(TestConfigApi, BackupAndMetaWork) {
-    Config* cfg = Config::GetInstance();
+    ConfigInterface* cfg = ConfigInterface::GetInstance();
     ASSERT_TRUE(cfg != nullptr);
     std::string nameSpace = MakeUniqueNamespace("ota");
     SetNamespace(nameSpace);
@@ -162,7 +162,7 @@ TEST_F(TestConfigApi, BackupAndMetaWork) {
 }
 
 TEST_F(TestConfigApi, TypedValueApisWork) {
-    Config* cfg = Config::GetInstance();
+    ConfigInterface* cfg = ConfigInterface::GetInstance();
     ASSERT_TRUE(cfg != nullptr);
     std::string nameSpace = MakeUniqueNamespace("typed");
     SetNamespace(nameSpace);

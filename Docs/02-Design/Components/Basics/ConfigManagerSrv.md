@@ -14,11 +14,11 @@ ConfigManagerSrv 是 Sparrow 的配置存储服务，负责通过 Binder 统一�
 当业务模块需要按 namespace/key 保存配置，并且需要作用域分层、版本追踪或备份能力时，就会用到它。
 
 ## 3. 怎么用
-在使用配置功能时，外部业务模块只需要调用 PublicAPIs 的 Config 接口，对 ConfigManagerSrv 内部实现无感知。
+在使用配置功能时，外部业务模块只需要调用 PublicAPIs 的 ConfigInterface 接口，对 ConfigManagerSrv 内部实现无感知。
 
 接口入口，请看：
-- [Config.h](../../../../PublicAPIs/Config.h)
-- [Config.cpp](../../../../PublicAPIs/Config.cpp)
+- [ConfigInterface.h](../../../../PublicAPIs/ConfigInterface.h)
+- [ConfigInterface.cpp](../../../../PublicAPIs/ConfigInterface.cpp)
 
 相关实现入口：
 - [ConfigManagerSrv](../../../../Components/Basics/ConfigManagerSrv)
