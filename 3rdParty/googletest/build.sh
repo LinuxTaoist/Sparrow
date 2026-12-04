@@ -55,6 +55,7 @@ fi
 
 PLATFORM_GTEST_DIR="${PROJECT_PATH}/Platform/${PLATFORM}/3rdParty/googletest"
 ROOT_GTEST_DIR="${PROJECT_PATH}/3rdParty/googletest"
+OUTPUT_INCLUDE_DIR="${ROOT_GTEST_DIR}/include"
 OUTPUT_LIB_DIR="${ROOT_GTEST_DIR}/lib/${PLATFORM}"
 
 TARBALL=""
@@ -84,6 +85,11 @@ WORK_DIR="${PLATFORM_GTEST_DIR}/.gtest_build"
 rm -rf "$WORK_DIR"
 mkdir -p "$WORK_DIR"
 
+cleanup() {
+    rm -rf "$WORK_DIR"
+}
+trap cleanup EXIT INT TERM
+
 TAR_LIST_FILE="${WORK_DIR}/tar.list"
 tar -tzf "$TARBALL" > "$TAR_LIST_FILE"
 TOP_DIR_NAME="$(head -n 1 "$TAR_LIST_FILE" | cut -d'/' -f1)"
@@ -92,6 +98,16 @@ tar -xzf "$TARBALL" -C "$WORK_DIR"
 SRC_DIR="${WORK_DIR}/${TOP_DIR_NAME}"
 if [[ ! -d "$SRC_DIR" ]]; then
     echo "invalid tarball layout: ${TARBALL}" >&2
+    exit 1
+fi
+
+GTEST_INCLUDE_SRC_DIR=""
+if [[ -d "${SRC_DIR}/googletest/include/gtest" ]]; then
+    GTEST_INCLUDE_SRC_DIR="${SRC_DIR}/googletest/include/gtest"
+elif [[ -d "${SRC_DIR}/include/gtest" ]]; then
+    GTEST_INCLUDE_SRC_DIR="${SRC_DIR}/include/gtest"
+else
+    echo "gtest headers not found in source tree: ${SRC_DIR}" >&2
     exit 1
 fi
 
@@ -138,5 +154,7 @@ mkdir -p "$OUTPUT_LIB_DIR"
 cp -f "$GTEST_LIB" "$OUTPUT_LIB_DIR/libgtest.a"
 cp -f "$GTEST_MAIN_LIB" "$OUTPUT_LIB_DIR/libgtest_main.a"
 
-rm -rf "$WORK_DIR"
+rm -rf "${OUTPUT_INCLUDE_DIR}/gtest"
+mkdir -p "$OUTPUT_INCLUDE_DIR"
+cp -rf "$GTEST_INCLUDE_SRC_DIR" "$OUTPUT_INCLUDE_DIR/"
 echo "gtest build done: ${OUTPUT_LIB_DIR}"

@@ -96,6 +96,11 @@ fi
 rm -rf "$WORK_DIR"
 mkdir -p "$WORK_DIR"
 
+cleanup() {
+    rm -rf "$WORK_DIR"
+}
+trap cleanup EXIT INT TERM
+
 TAR_LIST_FILE="${WORK_DIR}/tar.list"
 tar -tJf "$TARBALL" > "$TAR_LIST_FILE"
 TOP_DIR_NAME="$(head -n 1 "$TAR_LIST_FILE" | cut -d'/' -f1)"
@@ -157,6 +162,4 @@ for tool in "${TOOLS[@]}"; do
     fi
     cp -f "$TOOL_BIN" "${OUTPUT_BIN_DIR}/${tool}"
 done
-
-rm -rf "$WORK_DIR"
 echo "i2c-tools build done: ${OUTPUT_BIN_DIR}"

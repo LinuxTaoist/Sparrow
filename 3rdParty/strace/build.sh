@@ -96,6 +96,11 @@ fi
 rm -rf "$WORK_DIR"
 mkdir -p "$WORK_DIR"
 
+cleanup() {
+    rm -rf "$WORK_DIR"
+}
+trap cleanup EXIT INT TERM
+
 TAR_LIST_FILE="${WORK_DIR}/tar.list"
 tar -tJf "$TARBALL" > "$TAR_LIST_FILE"
 TOP_DIR_NAME="$(head -n 1 "$TAR_LIST_FILE" | cut -d'/' -f1)"
@@ -128,10 +133,12 @@ COMMON_CFLAGS="-O2 -fPIC"
 if [[ -n "$C_FLAGS" ]]; then
     COMMON_CFLAGS="${COMMON_CFLAGS} ${C_FLAGS}"
 fi
+
 COMMON_CXXFLAGS="-O2 -fPIC"
 if [[ -n "$CXX_FLAGS" ]]; then
     COMMON_CXXFLAGS="${COMMON_CXXFLAGS} ${CXX_FLAGS}"
 fi
+
 COMMON_LDFLAGS=""
 if [[ -n "$SYSROOT" ]]; then
     COMMON_CFLAGS="${COMMON_CFLAGS} --sysroot=${SYSROOT}"
@@ -141,12 +148,14 @@ fi
 export CFLAGS="$COMMON_CFLAGS"
 export CXXFLAGS="$COMMON_CXXFLAGS"
 export LDFLAGS="$COMMON_LDFLAGS"
+export CPP="$CC -E $COMMON_CFLAGS"
 
 CONFIGURE_ARGS=(
     "--build=${BUILD_TRIPLET}"
     "--host=${TARGET_TRIPLET}"
     "--prefix=/usr"
     "--enable-mpers=no"
+    "--disable-gcc-Werror"
     "--without-libselinux"
 )
 
@@ -164,6 +173,4 @@ fi
 
 mkdir -p "$OUTPUT_BIN_DIR"
 cp -f "$STRACE_BIN" "${OUTPUT_BIN_DIR}/strace"
-
-rm -rf "$WORK_DIR"
 echo "strace build done: ${OUTPUT_BIN_DIR}/strace"

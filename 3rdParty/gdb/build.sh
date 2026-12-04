@@ -96,6 +96,11 @@ fi
 rm -rf "$WORK_DIR"
 mkdir -p "$WORK_DIR"
 
+cleanup() {
+    rm -rf "$WORK_DIR"
+}
+trap cleanup EXIT INT TERM
+
 TAR_LIST_FILE="${WORK_DIR}/tar.list"
 tar -tJf "$TARBALL" > "$TAR_LIST_FILE"
 TOP_DIR_NAME="$(head -n 1 "$TAR_LIST_FILE" | cut -d'/' -f1)"
@@ -181,6 +186,4 @@ fi
 
 mkdir -p "$OUTPUT_BIN_DIR"
 cp -f "$GDB_BIN" "$OUTPUT_BIN_DIR/gdb"
-
-rm -rf "$WORK_DIR"
 echo "gdb build done: ${OUTPUT_BIN_DIR}/gdb"

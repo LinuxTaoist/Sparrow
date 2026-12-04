@@ -98,6 +98,11 @@ fi
 rm -rf "$WORK_DIR"
 mkdir -p "$WORK_DIR"
 
+cleanup() {
+    rm -rf "$WORK_DIR"
+}
+trap cleanup EXIT INT TERM
+
 TAR_LIST_FILE="${WORK_DIR}/tar.list"
 tar -tzf "$TARBALL" > "$TAR_LIST_FILE"
 TOP_DIR_NAME="$(head -n 1 "$TAR_LIST_FILE" | cut -d'/' -f1)"
@@ -198,6 +203,4 @@ else
     echo "curl executable not found in install tree: ${CURL_BIN}" >&2
     exit 1
 fi
-
-rm -rf "$WORK_DIR"
 echo "curl build done: ${OUTPUT_LIB_DIR} and ${OUTPUT_BIN_DIR}"
