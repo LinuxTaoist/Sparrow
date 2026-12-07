@@ -206,7 +206,10 @@ int32_t ConfigManager::ApplySeedItems() {
 }
 
 std::string ConfigManager::MakeCacheKey(const std::string& nameSpace, const std::string& key) const {
-    return nameSpace + "" + key;
+    std::string cacheKey = nameSpace;
+    cacheKey.push_back('\0');
+    cacheKey += key;
+    return cacheKey;
 }
 
 bool ConfigManager::IsValidScope(int32_t scope) const {

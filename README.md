@@ -16,7 +16,7 @@
 | [属性管理](Docs/02-Design/Components/Basics/PropertiesSrv.md) | 统一管理运行状态、属性更新和状态观测。 |
 | [日志调试](Docs/02-Design/Components/Basics/LogManagerSrv.md) | 提供日志输出、调试节点和诊断入口，便于快速定位问题。 |
 | [平台适配](Docs/01-Overview/系统架构.md) | 通过 `Hardware/` 与 `Platform/` 分层处理平台差异，降低移植成本。 |
-| [测试示例](TestCase/README.md) | 提供单元测试、基准测试和示例程序，便于工程验证与扩展。 |
+| [测试示例](TestCase/README.md) | 提供单元测试、性能测试和示例程序，便于工程验证与扩展。 |
 
 ## 🚀 快速开始
 

@@ -20,7 +20,7 @@ aux_source_directory        (${PROJECT_PATH}/Core                               
 aux_source_directory        (${PROJECT_PATH}/Util                                   SRC_TEST_INTERNAL_PATH)
 aux_source_directory        (${PROJECT_PATH}/UtilModules/Heartbeat                  SRC_TEST_INTERNAL_PATH)
 aux_source_directory        (${TEST_INTERNAL_PATH}/Core                             SRC_TEST_INTERNAL_PATH)
-aux_source_directory        (${TEST_INTERNAL_PATH}/GTestEnvironment                SRC_TEST_INTERNAL_PATH)
+aux_source_directory        (${TEST_INTERNAL_PATH}/GTestEnvironment                 SRC_TEST_INTERNAL_PATH)
 aux_source_directory        (${TEST_INTERNAL_PATH}/Util                             SRC_TEST_INTERNAL_PATH)
 aux_source_directory        (${TEST_INTERNAL_PATH}/3rdAdapter                       SRC_TEST_INTERNAL_PATH)
 aux_source_directory        (${TEST_INTERNAL_PATH}/Components/Basics/TimeManagerSrv SRC_TEST_INTERNAL_PATH)
@@ -36,6 +36,7 @@ list(APPEND SRC_TEST_INTERNAL_PATH ${PROJECT_PATH}/Components/Basics/LogManagerS
 list(APPEND SRC_TEST_INTERNAL_PATH ${PROJECT_PATH}/Components/Basics/LogManagerSrv/LogSink.cpp)
 list(APPEND SRC_TEST_INTERNAL_PATH ${PROJECT_PATH}/Components/Basics/TimeManagerSrv/NtpProtocol.cpp)
 list(APPEND SRC_TEST_INTERNAL_PATH ${PROJECT_PATH}/Components/Basics/TimeManagerSrv/SprTimer.cpp)
+
 ## Business Modules TestCase Internal
 set(TEST_INTERNAL_APPEND_LIBS)
 set(TEST_INTERNAL_APPEND_DEPS)
@@ -58,7 +59,7 @@ add_executable              (BinTestInternal ${SRC_TEST_INTERNAL_PATH})
 target_include_directories  (BinTestInternal PRIVATE ${PROJECT_PATH}/3rdParty/googletest/include ${TEST_INTERNAL_APPEND_INCS})
 set_target_properties       (BinTestInternal PROPERTIES OUTPUT_NAME "test_internal")
 target_link_libraries       (BinTestInternal c LibSprLog LibEpollEvent LibCodecX LibHeartbeat LibIniParser
-                                           LibSqliteAdapter LibBinder gtest gtest_main pthread rt dl ${TEST_INTERNAL_APPEND_LIBS})
+                                             LibSqliteAdapter LibBinder gtest gtest_main pthread rt dl ${TEST_INTERNAL_APPEND_LIBS})
 add_dependencies            (BinTestInternal LibSprLog LibEpollEvent LibCodecX LibHeartbeat LibIniParser
-                                           LibSqliteAdapter LibBinder ${TEST_INTERNAL_APPEND_DEPS})
+                                             LibSqliteAdapter LibBinder ${TEST_INTERNAL_APPEND_DEPS})
 add_test                    (NAME test_internal COMMAND BinTestInternal)

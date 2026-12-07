@@ -68,26 +68,37 @@ static std::vector<uint8_t> HexDecode(const std::string& value) {
         return out;
     }
 
-    std::string text = value;
-    if (text.size() >= 2 && text[0] == 'X' && text[1] == '\'') {
-        text = text.substr(2);
-    }
-    if (text.size() % 2 != 0) {
-        text = text.substr(0, text.size() - 1);
+    if (value.size() % 2 != 0) {
+        return out;
     }
 
-    out.reserve(text.size() / 2);
-    for (size_t i = 0; i + 1 < text.size(); i += 2) {
-        char hi = text[i];
-        char lo = text[i + 1];
-        auto HexToByte = [](char ch) -> uint8_t {
-            if (ch >= '0' && ch <= '9') return static_cast<uint8_t>(ch - '0');
-            if (ch >= 'a' && ch <= 'f') return static_cast<uint8_t>(10 + (ch - 'a'));
-            if (ch >= 'A' && ch <= 'F') return static_cast<uint8_t>(10 + (ch - 'A'));
-            return 0;
+    out.reserve(value.size() / 2);
+    for (size_t i = 0; i < value.size(); i += 2) {
+        auto HexToByte = [](char ch, uint8_t& byte) -> bool {
+            if (ch >= '0' && ch <= '9') {
+                byte = static_cast<uint8_t>(ch - '0');
+                return true;
+            }
+            if (ch >= 'a' && ch <= 'f') {
+                byte = static_cast<uint8_t>(10 + ch - 'a');
+                return true;
+            }
+            if (ch >= 'A' && ch <= 'F') {
+                byte = static_cast<uint8_t>(10 + ch - 'A');
+                return true;
+            }
+            return false;
         };
-        out.push_back(static_cast<uint8_t>((HexToByte(hi) << 4) | HexToByte(lo)));
+
+        uint8_t high = 0;
+        uint8_t low = 0;
+        if (!HexToByte(value[i], high) || !HexToByte(value[i + 1], low)) {
+            out.clear();
+            return out;
+        }
+        out.push_back(static_cast<uint8_t>((high << 4) | low));
     }
+
     return out;
 }
 
@@ -367,18 +378,14 @@ int32_t ConfigStore::QueryTable(const std::string& tableName, const std::string&
         return -1;
     }
 
-    std::string sql = "SELECT item_value, item_type, revision, owner, update_time FROM " + tableName +
+    std::string sql = "SELECT hex(item_value), item_type, revision, owner, update_time FROM " + tableName +
         " WHERE namespace_name=" + SqlText(nameSpace) + " AND item_key=" + SqlText(key) + ";";
     std::vector<std::vector<std::string>> rows;
     if (!mpDb->Query(sql, rows) || rows.empty() || rows[0].size() < 5) {
         return -1;
     }
 
-    const std::string& blobText = rows[0][0];
-    record.rawValue = HexDecode(blobText);
-    if (record.rawValue.empty() && !blobText.empty()) {
-        record.rawValue.assign(blobText.begin(), blobText.end());
-    }
+    record.rawValue = HexDecode(rows[0][0]);
 
     record.valueType = std::stoi(rows[0][1]);
     if (record.valueType == CONFIG_VALUE_TYPE_STRING) {
@@ -390,7 +397,6 @@ int32_t ConfigStore::QueryTable(const std::string& tableName, const std::string&
     record.revision = std::stoi(rows[0][2]);
     record.owner = rows[0][3];
     record.updateTime = rows[0][4];
-    record.scope = 0;
     return 0;
 }
 
@@ -432,7 +438,7 @@ int32_t ConfigStore::QueryNamespace(const std::string& tableName, const std::str
         return -1;
     }
 
-    std::string sql = "SELECT item_key, item_value, item_type FROM " + tableName +
+    std::string sql = "SELECT item_key, hex(item_value), item_type FROM " + tableName +
         " WHERE namespace_name=" + SqlText(nameSpace) + ";";
     std::vector<std::vector<std::string>> rows;
     if (!mpDb->Query(sql, rows)) {
@@ -444,7 +450,8 @@ int32_t ConfigStore::QueryNamespace(const std::string& tableName, const std::str
         }
         int valueType = std::stoi(row[2]);
         if (valueType == CONFIG_VALUE_TYPE_STRING) {
-            items[row[0]] = row[1];
+            std::vector<uint8_t> rawValue = HexDecode(row[1]);
+            items[row[0]].assign(rawValue.begin(), rawValue.end());
         }
     }
     return 0;
