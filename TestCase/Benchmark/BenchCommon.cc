@@ -66,6 +66,13 @@ std::string FormatCountDisplay(const BenchCaseResult& r) {
     return std::to_string(r.count) + "/" + std::to_string(attempt);
 }
 
+double CalcCaseElapsedMs(const BenchCaseResult& r) {
+    if (r.throughput <= 0.0) {
+        return 0.0;
+    }
+    return (double)r.count * 1000.0 / r.throughput;
+}
+
 std::string CurrentTimeString() {
     time_t now = time(nullptr);
     struct tm tmv;
@@ -104,7 +111,7 @@ void PrintSummaryToTerminal() {
         std::string countDisplay = FormatCountDisplay(r);
         BenchLog("%-12s %-28s %13s %12.1f %8llu %8llu %8llu %8llu %8.4f",
                  r.module.c_str(), r.scenario.c_str(),
-                 countDisplay.c_str(), r.throughput,
+             countDisplay.c_str(), r.throughput,
                  (unsigned long long)r.avgUs, (unsigned long long)r.p99Us,
                  (unsigned long long)r.minUs, (unsigned long long)r.maxUs,
                  r.lossRate * 100.0);
@@ -126,20 +133,21 @@ void WriteTxtReport() {
     ofs << "Generated : " << CurrentTimeString() << "\n";
     ofs << "Modules   : all\n";
     ofs << "Cases     : " << store.size() << "\n";
-    ofs << "Unit      : latency(us), throughput(ops/s), loss(%)\n\n";
+    ofs << "Unit      : latency(us), throughput(ops/s), duration(ms), loss(%)\n\n";
 
-    ofs << "+--------------+------------------------------+---------------+------------+---------+---------+---------+---------+---------+---------+---------+\n";
-    ofs << "| Module       | Scenario                     | Count(x/z)    | Thpt(op/s) | Avg(us) | P50(us) | P90(us) | P99(us) | Min(us) | Max(us) | Loss(%) |\n";
-    ofs << "+--------------+------------------------------+---------------+------------+---------+---------+---------+---------+---------+---------+---------+\n";
+    ofs << "+--------------+------------------------------+---------------+------------+----------+---------+---------+---------+---------+---------+---------+---------+\n";
+    ofs << "| Module       | Scenario                     | Count(x/z)    | Thpt(op/s) | Cost(ms) | Avg(us) | P50(us) | P90(us) | P99(us) | Min(us) | Max(us) | Loss(%) |\n";
+    ofs << "+--------------+------------------------------+---------------+------------+----------+---------+---------+---------+---------+---------+---------+---------+\n";
 
     char line[512] = {0};
     for (size_t i = 0; i < store.size(); ++i) {
         const BenchCaseResult& r = store[i];
         std::string countDisplay = FormatCountDisplay(r);
+        double caseMs = CalcCaseElapsedMs(r);
         snprintf(line, sizeof(line),
-            "| %-12s | %-28s | %13s | %10.1f | %7llu | %7llu | %7llu | %7llu | %7llu | %7llu | %7.4f | ",
+            "| %-12s | %-28s | %13s | %10.1f | %8.1f | %7llu | %7llu | %7llu | %7llu | %7llu | %7llu | %7.4f | ",
                 r.module.c_str(), r.scenario.c_str(),
-                countDisplay.c_str(), r.throughput,
+                countDisplay.c_str(), r.throughput, caseMs,
                 (unsigned long long)r.avgUs, (unsigned long long)r.p50Us,
                 (unsigned long long)r.p90Us, (unsigned long long)r.p99Us,
                 (unsigned long long)r.minUs, (unsigned long long)r.maxUs,
@@ -149,7 +157,7 @@ void WriteTxtReport() {
             ofs << "  note: " << r.note << "\n";
         }
     }
-    ofs << "+--------------+------------------------------+---------------+------------+---------+---------+---------+---------+---------+---------+---------+\n";
+    ofs << "+--------------+------------------------------+---------------+------------+----------+---------+---------+---------+---------+---------+---------+---------+\n";
     ofs << "\n";
     ofs << "Report Path: " << path << "\n";
     ofs.close();
@@ -279,7 +287,7 @@ void BenchPrintModuleSummary(const std::string& module) {
         std::string countDisplay = FormatCountDisplay(r);
         BenchLog("%-28s %13s %12.1f %8llu %8llu %8llu %8llu %8.4f",
                  r.scenario.c_str(),
-             countDisplay.c_str(),
+                 countDisplay.c_str(),
                  r.throughput,
                  (unsigned long long)r.avgUs,
                  (unsigned long long)r.p99Us,

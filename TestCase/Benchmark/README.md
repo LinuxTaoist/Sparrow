@@ -73,6 +73,7 @@ cd Release/Default/Bin
 - Scenario：测试场景名。
 - Count：x/z，x 为有效样本数，z 为尝试样本数。
 - Thpt(op/s)：有效样本吞吐，单位 次/秒；有效样本细项见 note。
+- Cost(ms)：单个测试场景实际总耗时，单位毫秒；按有效样本数和吞吐反推（Cost ≈ x / Thpt × 1000）。
 - Avg(us)：平均耗时，单位微秒。
 - P99(us)：99 分位耗时，单位微秒。
 - Min(us) / Max(us)：最小 / 最大耗时，单位微秒。
