@@ -1,4 +1,5 @@
 # Sparrow Change Log
+
 ## v1.8.3.alpha.feature-alarm-manager
 ### 新增
 - 增加Ubuntu平台gtest测试用例覆盖率自动化脚本

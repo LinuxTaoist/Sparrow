@@ -17,11 +17,14 @@
 #include <signal.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <fstream>
 #include <pty.h>
 #include <pwd.h>
 #include <stdint.h>
 #include <iomanip>
 #include <sys/select.h>
+#include <sys/statvfs.h>
+#include <sys/utsname.h>
 #include <sys/wait.h>
 #include <algorithm>
 #include <sstream>
@@ -83,6 +86,39 @@ std::string EscapeJson(const std::string& input) {
                 }
                 break;
         }
+    }
+    return oss.str();
+}
+
+std::string FormatSize(uint64_t bytes) {
+    static const char* units[] = {"B", "K", "M", "G", "T"};
+    double size = static_cast<double>(bytes);
+    size_t unit = 0;
+    while (size >= 1024.0 && unit < sizeof(units) / sizeof(units[0]) - 1) {
+        size /= 1024.0;
+        ++unit;
+    }
+
+    std::ostringstream oss;
+    oss << std::fixed << std::setprecision(unit == 0 ? 0 : 1) << size << units[unit];
+    return oss.str();
+}
+
+std::string FormatUptime(uint64_t seconds) {
+    uint64_t days = seconds / 86400;
+    uint64_t hours = (seconds % 86400) / 3600;
+    uint64_t minutes = (seconds % 3600) / 60;
+    std::ostringstream oss;
+    if (days > 0) {
+        oss << days << (days == 1 ? " day" : " days");
+    }
+    if (hours > 0) {
+        if (days > 0) oss << ", ";
+        oss << hours << (hours == 1 ? " hour" : " hours");
+    }
+    if (minutes > 0 || (days == 0 && hours == 0)) {
+        if (days > 0 || hours > 0) oss << ", ";
+        oss << minutes << (minutes == 1 ? " minute" : " minutes");
     }
     return oss.str();
 }
@@ -568,30 +604,30 @@ int ExecuteCommand(const std::string& cmd, std::string& output, int timeoutMs) {
 
 int GetDeviceProfile(std::string& profile) {
     std::ostringstream oss;
-    std::string hostname, uptime, kernel;
+    std::string hostname = "-";
+    std::string uptime = "-";
+    std::string kernel = "-";
 
-    // Get hostname
-    ExecuteCommand("hostname -f", hostname);
-    if (!hostname.empty() && hostname.back() == '\n') {
-        hostname.pop_back();
+    char hostnameBuffer[256] = {};
+    if (gethostname(hostnameBuffer, sizeof(hostnameBuffer) - 1) == 0) {
+        hostname = hostnameBuffer;
     }
 
-    // Get uptime
-    ExecuteCommand("uptime -p", uptime);
-    if (!uptime.empty() && uptime.back() == '\n') {
-        uptime.pop_back();
+    std::ifstream uptimeFile("/proc/uptime");
+    double uptimeSeconds = 0;
+    if (uptimeFile >> uptimeSeconds) {
+        uptime = FormatUptime(static_cast<uint64_t>(uptimeSeconds));
     }
 
-    // Get kernel version
-    ExecuteCommand("uname -r", kernel);
-    if (!kernel.empty() && kernel.back() == '\n') {
-        kernel.pop_back();
+    struct utsname systemInfo;
+    if (uname(&systemInfo) == 0) {
+        kernel = systemInfo.release;
     }
 
     oss << "{"
-        << "\"hostname\":\"" << EscapeJson(hostname.empty() ? "-" : hostname) << "\","
-        << "\"uptime\":\"" << EscapeJson(uptime.empty() ? "-" : uptime) << "\","
-        << "\"kernel\":\"" << EscapeJson(kernel.empty() ? "-" : kernel) << "\""
+        << "\"hostname\":\"" << EscapeJson(hostname) << "\","
+        << "\"uptime\":\"" << EscapeJson(uptime) << "\","
+        << "\"kernel\":\"" << EscapeJson(kernel) << "\""
         << "}";
 
     profile = oss.str();
@@ -600,23 +636,49 @@ int GetDeviceProfile(std::string& profile) {
 
 int GetResourceUsage(std::string& resources) {
     std::ostringstream oss;
-    std::string meminfo, df;
+    std::string meminfo = "-";
+    std::string df = "-";
 
-    // Get memory info
-    ExecuteCommand("free -h | grep Mem | awk '{print $2, $3, $4}'", meminfo);
-    if (!meminfo.empty() && meminfo.back() == '\n') {
-        meminfo.pop_back();
+    std::ifstream memoryFile("/proc/meminfo");
+    std::string line;
+    uint64_t totalMemoryKB = 0;
+    uint64_t availableMemoryKB = 0;
+    while (std::getline(memoryFile, line)) {
+        std::istringstream fields(line);
+        std::string name;
+        uint64_t value = 0;
+        if (!(fields >> name >> value)) {
+            continue;
+        }
+        if (name == "MemTotal:") {
+            totalMemoryKB = value;
+        } else if (name == "MemAvailable:") {
+            availableMemoryKB = value;
+        }
+    }
+    if (totalMemoryKB > 0 && availableMemoryKB <= totalMemoryKB) {
+        uint64_t usedMemoryKB = totalMemoryKB - availableMemoryKB;
+        meminfo = FormatSize(totalMemoryKB * 1024) + " "
+            + FormatSize(usedMemoryKB * 1024) + " "
+            + FormatSize(availableMemoryKB * 1024);
     }
 
-    // Get disk usage
-    ExecuteCommand("df -h / | awk 'NR==2 {print $2, $3, $4, $5}'", df);
-    if (!df.empty() && df.back() == '\n') {
-        df.pop_back();
+    struct statvfs diskInfo;
+    if (statvfs("/", &diskInfo) == 0 && diskInfo.f_blocks > 0) {
+        uint64_t blockSize = diskInfo.f_frsize == 0 ? diskInfo.f_bsize : diskInfo.f_frsize;
+        uint64_t totalDisk = static_cast<uint64_t>(diskInfo.f_blocks) * blockSize;
+        uint64_t freeDisk = static_cast<uint64_t>(diskInfo.f_bfree) * blockSize;
+        uint64_t availableDisk = static_cast<uint64_t>(diskInfo.f_bavail) * blockSize;
+        uint64_t usedDisk = totalDisk > freeDisk ? totalDisk - freeDisk : 0;
+        unsigned int usedPercent = static_cast<unsigned int>(
+            static_cast<double>(usedDisk) * 100.0 / static_cast<double>(totalDisk) + 0.5);
+        df = FormatSize(totalDisk) + " " + FormatSize(usedDisk) + " "
+            + FormatSize(availableDisk) + " " + std::to_string(usedPercent) + "%";
     }
 
     oss << "{"
-        << "\"memory\":\"" << EscapeJson(meminfo.empty() ? "-" : meminfo) << "\","
-        << "\"disk\":\"" << EscapeJson(df.empty() ? "-" : df) << "\""
+        << "\"memory\":\"" << EscapeJson(meminfo) << "\","
+        << "\"disk\":\"" << EscapeJson(df) << "\""
         << "}";
 
     resources = oss.str();
