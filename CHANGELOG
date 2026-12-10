@@ -1,6 +1,6 @@
 # Sparrow Change Log
 
-## v1.8.3.alpha.feature-alarm-manager
+## v1.9.0 (2026-12-10)
 ### 新增
 - 增加Ubuntu平台gtest测试用例覆盖率自动化脚本
 - 增加性能与稳定性测试用例
