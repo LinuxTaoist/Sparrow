@@ -50,13 +50,6 @@
  *  output = file
  *---------------------------------------------------------------------------------------------------------------------
  */
-#include <fstream>
-#include <iostream>
-#include <sstream>
-#include <string>
-#include <unistd.h>
-#include <stdlib.h>
-#include "CommonMacros.h"
 #include "SprLog.h"
 
 #define LOG_TAG "LogExample"

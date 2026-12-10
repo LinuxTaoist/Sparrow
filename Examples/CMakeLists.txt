@@ -42,6 +42,14 @@ set_target_properties       (Bin05DebugMsg PROPERTIES OUTPUT_NAME "05_debug_msg"
 target_link_libraries       (Bin05DebugMsg c pthread LibSprCore)
 add_dependencies            (Bin05DebugMsg LibSprCore)
 
+## Bin 06_binder
+set(SRC_BIN_06_BINDER        06_Binder.cc)
+add_executable              (Bin06Binder ${SRC_BIN_06_BINDER})
+target_include_directories  (Bin06Binder PRIVATE ${PROJECT_PATH}/UtilModules/Binder)
+set_target_properties       (Bin06Binder PROPERTIES OUTPUT_NAME "06_binder")
+target_link_libraries       (Bin06Binder LibBinder pthread)
+add_dependencies            (Bin06Binder LibBinder)
+
 ## Bin 07_tcp_server
 set(SRC_BIN_07_TCPSERVER     07_TcpServer.cc)
 add_executable              (Bin07TcpServer ${SRC_BIN_07_TCPSERVER})
