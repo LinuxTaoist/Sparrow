@@ -51,6 +51,8 @@ ENUM_OR_STRING(SIG_ID_SYSTEM_TIMER_NOTIFY),                     \
 //-----------------------------------------------------------------------------
 // TIME_MANAGER
 //-----------------------------------------------------------------------------
+ENUM_OR_STRING(SIG_ID_TIMEM_START_SYNC),                        \
+ENUM_OR_STRING(SIG_ID_TIMEM_STOP_SYNC),                         \
 ENUM_OR_STRING(SIG_ID_TIMEM_SYNC_TIME_POLL_TIMER_EVENT),        \
 ENUM_OR_STRING(SIG_ID_TIMEM_SYNC_TIME_TIMER_EVENT),             \
 ENUM_OR_STRING(SIG_ID_TIMEM_SYNC_SYSTEM_TIME),                  \
@@ -93,4 +95,6 @@ ENUM_OR_STRING(SIG_ID_TEST_MODULE_500MS_TIMER_EVENT),           \
 ENUM_OR_STRING(SIG_ID_TEST_MODULE_1S_TIMER_EVENT),              \
 ENUM_OR_STRING(SIG_ID_TEST_MODULE_2S_TIMER_EVENT),              \
 ENUM_OR_STRING(SIG_ID_TEST_MODULE_3S_TIMER_EVENT),              \
-ENUM_OR_STRING(SIG_ID_TEST_MODULE_5S_TIMER_EVENT),
+ENUM_OR_STRING(SIG_ID_TEST_MODULE_5S_TIMER_EVENT),              \
+ENUM_OR_STRING(SIG_ID_TEST_BENCHMARK_MQ_EVENT),                 \
+ENUM_OR_STRING(SIG_ID_TEST_BENCHMARK_TIMER_EVENT),

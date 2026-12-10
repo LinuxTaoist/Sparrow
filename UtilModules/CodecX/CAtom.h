@@ -7,14 +7,7 @@
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2025/12/19
- *
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2025/12/19 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #ifndef __CATOM_H__
 #define __CATOM_H__
@@ -29,7 +22,7 @@ public:
     CAtom(const CAtom& atom);
     CAtom& operator = (const CAtom& atom);
     CAtom(const std::shared_ptr<CNode>& parent, const std::string& name, const std::vector<uint8_t>& value);
-    ~CAtom();
+    ~CAtom() override;
 
     int32_t SetValue(const std::vector<uint8_t>& value);
     int32_t GetValue(std::vector<uint8_t>& value);

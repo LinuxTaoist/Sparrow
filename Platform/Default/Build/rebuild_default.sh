@@ -10,17 +10,44 @@ PROJECT_PLATFORM="Default"
 OUTPUT_PATH="${PROJECT_PATH}/Release/${PROJECT_PLATFORM}"
 
 # 清理第三方编译产物，确保每次 rebuild 都是从干净状态重新构建。
-rm -rf $PROJECT_PATH/3rdParty/googletest/lib/$PROJECT_PLATFORM
-rm -rf $PROJECT_PATH/3rdParty/sqlite/lib/$PROJECT_PLATFORM
-rm -f  $PROJECT_PATH/3rdParty/sqlite/include/sqlite3.h
-rm -f  $PROJECT_PATH/3rdParty/sqlite/include/sqlite3ext.h
-rm -rf $PROJECT_PATH/3rdParty/sqlite/.sqlite_build_$PROJECT_PLATFORM
-rm -rf $PROJECT_PATH/Platform/$PROJECT_PLATFORM/3rdParty/googletest/.gtest_build
-rm -rf $PROJECT_PATH/Platform/$PROJECT_PLATFORM/3rdParty/sqlite/.sqlite_build
-rm -rf $OUTPUT_PATH/*
+# googletest
+rm -rf "$PROJECT_PATH/3rdParty/googletest/lib/$PROJECT_PLATFORM"
+rm -rf "$PROJECT_PATH/3rdParty/googletest/include/gtest"
+rm -rf "$PROJECT_PATH/Platform/$PROJECT_PLATFORM/3rdParty/googletest/.gtest_build"
+
+# sqlite
+rm -rf "$PROJECT_PATH/3rdParty/sqlite/lib/$PROJECT_PLATFORM"
+rm -f  "$PROJECT_PATH/3rdParty/sqlite/include/sqlite3.h"
+rm -f  "$PROJECT_PATH/3rdParty/sqlite/include/sqlite3ext.h"
+rm -rf "$PROJECT_PATH/3rdParty/sqlite/.sqlite_build_$PROJECT_PLATFORM"
+rm -rf "$PROJECT_PATH/Platform/$PROJECT_PLATFORM/3rdParty/sqlite/.sqlite_build"
+
+# curl
+rm -rf "$PROJECT_PATH/3rdParty/curl/lib/$PROJECT_PLATFORM"
+rm -rf "$PROJECT_PATH/3rdParty/curl/bin/$PROJECT_PLATFORM"
+rm -rf "$PROJECT_PATH/3rdParty/curl/include/curl"
+rm -rf "$PROJECT_PATH/3rdParty/curl/.curl_build_$PROJECT_PLATFORM"
+rm -rf "$PROJECT_PATH/Platform/$PROJECT_PLATFORM/3rdParty/curl/.curl_build"
+
+# gdb
+rm -rf "$PROJECT_PATH/3rdParty/gdb/bin/$PROJECT_PLATFORM"
+rm -rf "$PROJECT_PATH/3rdParty/gdb/.gdb_build_$PROJECT_PLATFORM"
+rm -rf "$PROJECT_PATH/Platform/$PROJECT_PLATFORM/3rdParty/gdb/.gdb_build"
+
+# i2c-tools
+rm -rf "$PROJECT_PATH/3rdParty/i2c-tools/bin/$PROJECT_PLATFORM"
+rm -rf "$PROJECT_PATH/3rdParty/i2c-tools/.i2c-tools_build_$PROJECT_PLATFORM"
+rm -rf "$PROJECT_PATH/Platform/$PROJECT_PLATFORM/3rdParty/i2c-tools/.i2c-tools_build"
+
+# strace
+rm -rf "$PROJECT_PATH/3rdParty/strace/bin/$PROJECT_PLATFORM"
+rm -rf "$PROJECT_PATH/3rdParty/strace/.strace_build_$PROJECT_PLATFORM"
+rm -rf "$PROJECT_PATH/Platform/$PROJECT_PLATFORM/3rdParty/strace/.strace_build"
+
+rm -rf "$OUTPUT_PATH"/*
 
 mkdir -p $OUTPUT_PATH/Cache
-mkdir -p $OUTPUT_PATH/Include
+mkdir -p $OUTPUT_PATH/Etc
 mkdir -p $OUTPUT_PATH/Lib
 
 # 记录开始时间

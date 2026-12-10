@@ -7,14 +7,7 @@
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2026/06/20
- *
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2026/06/20 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #ifndef __CONFIG_STORE_H__
 #define __CONFIG_STORE_H__
@@ -23,9 +16,9 @@
 #include <string>
 #include <vector>
 #include <stdint.h>
+#include "SqliteAdapter.h"
 
-struct ConfigRecord
-{
+struct ConfigRecord {
     std::string value;
     std::vector<uint8_t> rawValue;
     int32_t valueType;
@@ -35,8 +28,7 @@ struct ConfigRecord
     std::string updateTime;
 };
 
-class ConfigStore
-{
+class ConfigStore {
 public:
     explicit ConfigStore(const std::string& dbPath);
     ~ConfigStore();
@@ -69,10 +61,10 @@ private:
                        const std::string& key, ConfigRecord& record);
     int32_t QueryNamespace(const std::string& tableName, const std::string& nameSpace,
                            std::map<std::string, std::string>& items);
-    const char* TableName(int32_t scope) const;
+    std::string TableName(int32_t scope) const;
 
 private:
-    void* mpDb;
+    SqliteAdapter* mpDb;
     std::string mDbPath;
     int32_t mNextRevision;
 };

@@ -7,14 +7,7 @@
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2024/04/23
- *
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2024/04/23 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #include <limits>
 #include <iostream>
@@ -26,18 +19,22 @@
 
 #define SPR_LOG(fmt, args...)  printf(fmt, ##args)
 
-char InfraWatch::WaitUserInputUntilEnter()
-{
+char InfraWatch::WaitUserInputUntilEnter(const std::string& text) {
+    if (!text.empty()) {
+        SPR_LOG("%s", text.c_str());
+    }
+
     char in;
-    SPR_LOG(": ");
     std::cin >> std::noskipws >> in;
     std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-
     return in;
 }
 
-char InfraWatch::WaitUserInputWithoutEnter()
-{
+char InfraWatch::WaitUserInputWithoutEnter(const std::string& text) {
+    if (!text.empty()) {
+        SPR_LOG("%s", text.c_str());
+    }
+
     char in = 0;
     GeneralUtils::SystemCmd("stty raw");
     in = getchar();
@@ -46,15 +43,13 @@ char InfraWatch::WaitUserInputWithoutEnter()
     return in;
 }
 
-void InfraWatch::ClearScreen()
-{
+void InfraWatch::ClearScreen() {
     SPR_LOG("\033[2J");
     SPR_LOG("\033[H");
     fflush(stdout);
 }
 
-int InfraWatch::ReadIntFromUserInput(int& input)
-{
+int InfraWatch::ReadIntFromUserInput(int& input) {
     std::string line;
     if (ReadLineFromUserInput(line) != 0) {
         return -1;
@@ -78,8 +73,7 @@ int InfraWatch::ReadIntFromUserInput(int& input)
     return 0;
 }
 
-int InfraWatch::ReadLineFromUserInput(std::string& input)
-{
+int InfraWatch::ReadLineFromUserInput(std::string& input) {
     if (!std::getline(std::cin, input)) {
         return -1;
     }

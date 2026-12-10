@@ -7,14 +7,7 @@
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2024/08/15
- *
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2024/08/15 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #ifndef __SPR_OBSERVER_WITH_MQUEUE_H__
 #define __SPR_OBSERVER_WITH_MQUEUE_H__
@@ -25,8 +18,7 @@
 #include "CommonTypeDefs.h"
 #include "SprMQueueDetails.h"
 
-class SprObserverWithMQueue : public SprObserver, public PMsgQueue
-{
+class SprObserverWithMQueue : public SprObserver, public PMsgQueue {
 public:
     /**
      * @brief  Construct / Destruct
@@ -36,7 +28,7 @@ public:
      * @param proxyType message proxy type
      */
     SprObserverWithMQueue(ModuleIDType id, const std::string& name, InternalDefs::EProxyType proxyType = InternalDefs::MEDIATOR_PROXY_MQUEUE);
-    virtual ~SprObserverWithMQueue();
+    ~SprObserverWithMQueue() override;
 
     /**
      * @brief  Check if the observer is connected to the mediator
@@ -83,11 +75,12 @@ public:
 
 protected:
     /**
-     * @brief Initialize function for derived class called in Initialize
+     * @brief Initialize/Deinitialize function for derived class called in Initialize/Deinitialize
      *
      * @return 0 on success, or -1 if an error occurred
      */
-    virtual int32_t InitFramework() final override;
+    virtual int32_t InitFramework() override;
+    virtual int32_t DeinitFramework() override;
 
     /**
      * @brief  Process message from message queue received

@@ -10,22 +10,16 @@
  *
  *  Common types, enums, error codes and callbacks shared across all
  *  Hardware Abstraction Layer interfaces.
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2026/07/27 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #ifndef __HW_COMMON_TYPES_H__
 #define __HW_COMMON_TYPES_H__
 
-#include <cstdint>
-#include <functional>
 #include <string>
+#include <functional>
+#include <stdint.h>
 
-#define HW_COMMON_TYPES_VERSION   "HW_COMMON_TYPES_R1001"
+#define HW_COMMON_TYPES_VERSION   "HW_COMMON_TYPES_R1002"
 
 enum EHwErrorCode {
     HW_OK                           =  0,
@@ -63,6 +57,7 @@ enum EHwErrorCode {
     HW_ERR_NET_NO_SERVICE           = -260,
     HW_ERR_NET_REGISTRATION_DENIED  = -261,
     HW_ERR_NET_QUERY_FAILED         = -262,
+    HW_ERR_NET_INTERFACE_DOWN       = -263,
 
     HW_ERR_SIM_QUERY_FAILED         = -310,
     HW_ERR_SIM_NOT_PRESENT          = -311,
@@ -163,6 +158,16 @@ enum EHwUartFlowControl {
 };
 
 struct SHwUartConfig {
+    SHwUartConfig()
+        : baud(HW_UART_BAUD_115200),
+          dataBits(HW_UART_DATA_8),
+          parity(HW_UART_PARITY_NONE),
+          stopBits(HW_UART_STOP_1),
+          flowCtrl(HW_UART_FLOW_NONE),
+          vmin(1),
+          vtime(0) {
+    }
+
     EHwUartBaudRate      baud;
     EHwUartDataBits      dataBits;
     EHwUartParity        parity;
@@ -234,6 +239,7 @@ struct SHwNetAddr6 {
 
 struct SHwApnProfile {
     int32_t callId;
+    std::string callName;
     int32_t simId;
     int32_t apnId;
     std::string apnName;
@@ -311,9 +317,9 @@ struct SHwSimAppInfo {
 };
 
 struct SHwSimCardInfo {
-    EHwSimCardState state;
     std::string imsi;
     std::string iccid;
+    EHwSimCardState state;
     SHwSimAppInfo appInfo;
 };
 

@@ -2,19 +2,12 @@
  *---------------------------------------------------------------------------------------------------------------------
  *  @copyright Copyright (c) 2022  <dx_65535@163.com>.
  *
- *  @file       : PropertyManager.h
+ *  @file       : PropertyManager.cpp
  *  @author     : Xiang.D (dx_65535@163.com)
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2024/03/13
- *
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2024/03/13 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #include <atomic>
 #include <fstream>
@@ -32,6 +25,7 @@
 #include "CommonMacros.h"
 #include "SprDebugNode.h"
 #include "SprPropertyMacros.h"
+#include "SprProcInfo.h"
 #include "PropertyManager.h"
 
 using namespace InternalDefs;
@@ -42,35 +36,53 @@ using namespace InternalDefs;
 #define SYSTEM_PROP_PATH        "system.prop"
 #define DEFAULT_PROP_PATH       "default.prop"
 #define VENDOR_PROP_PATH        "vendor.prop"
+#define PERSIST_PROP_DIR        SYS_DATA_DIR
 #define SHARED_MEMORY_MAX_SIZE  (128 * 1024)    // 128KB
 
 static std::atomic<bool> gObjAlive(true);
 
-PropertyManager::PropertyManager(ModuleIDType id, const std::string& name)
-    : SprObserverWithMQueue(id, name)
-{
-    mSharedMemoryPath = std::string(DEFAULT_DEBUG_ROOT_DIR) + "/" + "__property_shared_memory__";
-    mSharedPersistPath = std::string(DEFAULT_DEBUG_ROOT_DIR) + "/" + "__property_shared_persist__";
+PropertyManager::PropertyManager()
+    : SprObserverWithMQueue(MODULE_PROPERTYM, "ProperM") {
+    std::string tmpDir = SYS_TEMP_DIR;
+    if (IsDataDirUsable()) {
+        tmpDir = PERSIST_PROP_DIR;
+        SPR_LOGD("Persist path use %s", tmpDir.c_str());
+    }
+
+    mSharedMemoryPath = std::string(DEFAULT_DEBUG_ROOT_DIR) + "/__property_shared_memory__";
+    mSharedPersistPath = tmpDir + "/__property_shared_persist__";
 }
 
-PropertyManager::~PropertyManager()
-{
+PropertyManager::~PropertyManager() {
     gObjAlive = false;
     UnregisterDebugFuncs();
 }
 
-PropertyManager* PropertyManager::GetInstance(ModuleIDType id, const std::string& name)
-{
+bool PropertyManager::IsDataDirUsable() {
+    const std::string dataDir = std::string(PERSIST_PROP_DIR);
+    if (mkdir(dataDir.c_str(), 0777) != 0 && errno != EEXIST) {
+        SPR_LOGW("Persist property dir %s is unavailable: %s", dataDir.c_str(), strerror(errno));
+        return false;
+    }
+
+    if (access(dataDir.c_str(), W_OK | X_OK) != 0) {
+        SPR_LOGW("Persist property dir %s is not writable: %s", dataDir.c_str(), strerror(errno));
+        return false;
+    }
+
+    return true;
+}
+
+PropertyManager* PropertyManager::GetInstance() {
     if (!gObjAlive) {
         return nullptr;
     }
 
-    static PropertyManager instance(id, name);
+    static PropertyManager instance;
     return &instance;
 }
 
-int32_t PropertyManager::SetProperty(const std::string& key, const std::string& value)
-{
+int32_t PropertyManager::SetProperty(const std::string& key, const std::string& value) {
     if (mpSharedMemory == nullptr) {
         SPR_LOGE("mpSharedMemory is nullptr!\n");
         return -1;
@@ -79,8 +91,7 @@ int32_t PropertyManager::SetProperty(const std::string& key, const std::string& 
     return HandleKeyValue(key, value);
 }
 
-int32_t PropertyManager::GetProperty(const std::string& key, std::string& value, const std::string& defaultValue)
-{
+int32_t PropertyManager::GetProperty(const std::string& key, std::string& value, const std::string& defaultValue) {
     int32_t ret = -1;
     if (mpSharedMemory == nullptr) {
         SPR_LOGE("mpSharedMemory is nullptr!\n");
@@ -95,8 +106,7 @@ int32_t PropertyManager::GetProperty(const std::string& key, std::string& value,
     return ret;
 }
 
-int32_t PropertyManager::GetProperties(std::map<std::string, std::string>& properties)
-{
+int32_t PropertyManager::GetProperties(std::map<std::string, std::string>& properties) {
     if (mpSharedMemory == nullptr) {
         SPR_LOGE("mpSharedMemory is nullptr!\n");
         return -1;
@@ -106,8 +116,7 @@ int32_t PropertyManager::GetProperties(std::map<std::string, std::string>& prope
     return 0;
 }
 
-int32_t PropertyManager::DumpProperties()
-{
+int32_t PropertyManager::DumpProperties() {
     if (mpSharedMemory == nullptr) {
         SPR_LOGE("mpSharedMemory is nullptr!\n");
         return -1;
@@ -116,19 +125,30 @@ int32_t PropertyManager::DumpProperties()
     return DumpPropertyList();
 }
 
-int32_t PropertyManager::Init()
-{
+int32_t PropertyManager::Init() {
     mpSharedMemory = std::unique_ptr<SharedBinaryTree>(new (std::nothrow) SharedBinaryTree(mSharedMemoryPath, SHARED_MEMORY_MAX_SIZE));
     mpPersistMemory = std::unique_ptr<SharedBinaryTree>(new (std::nothrow) SharedBinaryTree(mSharedPersistPath, SHARED_MEMORY_MAX_SIZE, false));
 
+    SprProcInfo* pProcInfo = SprProcInfo::GetInstance();
+    if (pProcInfo == nullptr) {
+        SPR_LOGE("SprProcInfo is unavailable, cannot resolve property config path.\n");
+        return -1;
+    }
+
+    std::string etcPath = pProcInfo->GetRunEtcPath();
+    if (etcPath.empty()) {
+        SPR_LOGE("Property config path is empty, abort loading properties.\n");
+        return -1;
+    }
+
     // load default property
-    LoadPropertiesFromFile(DEFAULT_PROP_PATH);
+    LoadPropertiesFromFile(etcPath + "/" + std::string(DEFAULT_PROP_PATH));
 
     // load system property
-    LoadPropertiesFromFile(SYSTEM_PROP_PATH);
+    LoadPropertiesFromFile(etcPath + "/" + std::string(SYSTEM_PROP_PATH));
 
     // load vendor property
-    LoadPropertiesFromFile(VENDOR_PROP_PATH);
+    LoadPropertiesFromFile(etcPath + "/" + std::string(VENDOR_PROP_PATH));
 
     // load persist properties
     LoadPersistProperty();
@@ -137,8 +157,7 @@ int32_t PropertyManager::Init()
     return 0;
 }
 
-int32_t PropertyManager::ProcessMsg(const SprMsg& msg)
-{
+int32_t PropertyManager::ProcessMsg(const SprMsg& msg) {
     SPR_LOGD("Recv msg: %s\n", GetSigName(msg.GetMsgId()));
     switch (msg.GetMsgId()) {
         case SIG_ID_PROPERTY_CHANGED:
@@ -156,8 +175,7 @@ int32_t PropertyManager::ProcessMsg(const SprMsg& msg)
     return 0;
 }
 
-void PropertyManager::MsgRespondPropertyChanged(const SprMsg& msg)
-{
+void PropertyManager::MsgRespondPropertyChanged(const SprMsg& msg) {
     const std::string text = msg.GetString();
     const size_t eqPos = text.find('=');
     if (eqPos == std::string::npos) {
@@ -178,8 +196,7 @@ void PropertyManager::MsgRespondPropertyChanged(const SprMsg& msg)
     NotifyAllObserver(copyMsg);
 }
 
-void PropertyManager::MsgRespondPropertyGetRequest(const SprMsg& msg)
-{
+void PropertyManager::MsgRespondPropertyGetRequest(const SprMsg& msg) {
     std::string value;
     std::string key = msg.GetString();
     int32_t ret = GetProperty(key, value, "");
@@ -193,8 +210,7 @@ void PropertyManager::MsgRespondPropertyGetRequest(const SprMsg& msg)
     NotifyObserver((ModuleIDType)msg.GetFrom(), rspMsg);
 }
 
-void PropertyManager::MsgRespondPropertySetRequest(const SprMsg& msg)
-{
+void PropertyManager::MsgRespondPropertySetRequest(const SprMsg& msg) {
     const std::string text = msg.GetString();
     const size_t eqPos = text.find('=');
     if (eqPos == std::string::npos) {
@@ -216,8 +232,7 @@ void PropertyManager::MsgRespondPropertySetRequest(const SprMsg& msg)
     NotifyObserver((ModuleIDType)msg.GetFrom(), rspMsg);
 }
 
-void PropertyManager::RegisterDebugFuncs()
-{
+void PropertyManager::RegisterDebugFuncs() {
     SprDebugNode* p = SprDebugNode::GetInstance();
     if (!p) {
         SPR_LOGE("p is nullptr!\n");
@@ -227,8 +242,7 @@ void PropertyManager::RegisterDebugFuncs()
     p->RegisterCmd(DEBUG_MODULE_NAME, "DumpAllProperties", "Dump all properties",  std::bind(&PropertyManager::DebugDumpPropertyList, this, std::placeholders::_1));
 }
 
-void PropertyManager::UnregisterDebugFuncs()
-{
+void PropertyManager::UnregisterDebugFuncs() {
     SprDebugNode* p = SprDebugNode::GetInstance();
     if (!p) {
         SPR_LOGE("p is nullptr!\n");
@@ -239,13 +253,11 @@ void PropertyManager::UnregisterDebugFuncs()
     p->UnregisterCmd(DEBUG_MODULE_NAME);
 }
 
-void PropertyManager::DebugDumpPropertyList(const std::vector<std::string>& args)
-{
+void PropertyManager::DebugDumpPropertyList(const std::vector<std::string>& args) {
     DumpPropertyList();
 }
 
-int32_t PropertyManager::DumpPropertyList()
-{
+int32_t PropertyManager::DumpPropertyList() {
     std::map<std::string, std::string> keyValueMap;
     mpSharedMemory->GetAllKeyValues(keyValueMap);
 
@@ -256,8 +268,7 @@ int32_t PropertyManager::DumpPropertyList()
     return 0;
 }
 
-int32_t PropertyManager::LoadPropertiesFromFile(const std::string& fileName)
-{
+int32_t PropertyManager::LoadPropertiesFromFile(const std::string& fileName) {
     std::ifstream file(fileName);
     if (!file) {
         SPR_LOGE("Open %s fail! \n", fileName.c_str());
@@ -300,8 +311,7 @@ int32_t PropertyManager::LoadPropertiesFromFile(const std::string& fileName)
     return 0;
 }
 
-int32_t PropertyManager::LoadPersistProperty()
-{
+int32_t PropertyManager::LoadPersistProperty() {
     if (!mpPersistMemory) {
         SPR_LOGE("mpPersistMemory is nullptr!\n");
         return -1;
@@ -316,8 +326,7 @@ int32_t PropertyManager::LoadPersistProperty()
     return 0;
 }
 
-int32_t PropertyManager::HandlePropertyLogLevel(const std::string& text)
-{
+int32_t PropertyManager::HandlePropertyLogLevel(const std::string& text) {
     const size_t eqPos = text.find('=');
     if (eqPos == std::string::npos || text.substr(0, eqPos) != PROP_KEY_LOG_LEVEL) {
         return 0;
@@ -345,8 +354,7 @@ int32_t PropertyManager::HandlePropertyLogLevel(const std::string& text)
     return 0;
 }
 
-int32_t PropertyManager::HandlePropertyLogLength(const std::string& text)
-{
+int32_t PropertyManager::HandlePropertyLogLength(const std::string& text) {
     const size_t eqPos = text.find('=');
     if (eqPos == std::string::npos || text.substr(0, eqPos) != PROP_KEY_LOG_LENGTH) {
         return 0;
@@ -372,8 +380,7 @@ int32_t PropertyManager::HandlePropertyLogLength(const std::string& text)
     return 0;
 }
 
-int32_t PropertyManager::HandleKeyValue(const std::string& key, const std::string& value)
-{
+int32_t PropertyManager::HandleKeyValue(const std::string& key, const std::string& value) {
     if (!mpSharedMemory) {
         SPR_LOGE("mpSharedMemory is nullptr!\n");
         return -1;
@@ -411,7 +418,6 @@ int32_t PropertyManager::HandleKeyValue(const std::string& key, const std::strin
     return ret;
 }
 
-int32_t PropertyManager::SavePersistProperty(const std::string& key, const std::string& value)
-{
+int32_t PropertyManager::SavePersistProperty(const std::string& key, const std::string& value) {
     return mpPersistMemory->SetValue(key, value);
 }

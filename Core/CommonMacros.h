@@ -10,13 +10,7 @@
  *
  *  This header is used to define macro definitions common to both client and server code implementations.
  *  The implementation of this header file is not publicly available
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2024/03/02 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #ifndef __COMMON_MACROS_H__
 #define __COMMON_MACROS_H__
@@ -24,7 +18,7 @@
 // --------------------------------------------------------------------------------------------------------------------
 // - Common macros for CommonMacros.h version
 // --------------------------------------------------------------------------------------------------------------------
-#define COMMON_MACROS_VERSION   "COMMON_MACROS_VERSION_M1002"
+#define COMMON_MACROS_VERSION   "COMMON_MACROS_VERSION_M1003"
 
 // --------------------------------------------------------------------------------------------------------------------
 // - Common macros for environment path
@@ -33,10 +27,13 @@
 #define SYS_PROC_DIR        "/proc"
 #define SYS_DATA_DIR        "/data"
 #define SYS_SDCARD_DIR      "/sdcard"
+#define ENV_SPR_ROOT_PATH   "ENV_SPR_ROOT_PATH"
 
 // User path
 #define DEFAULT_DEBUG_ROOT_DIR      SYS_TEMP_DIR
 #define DEFAULT_MQS_DIR             SYS_TEMP_DIR "/mq_details"
+#define DEFAULT_SPR_ETC_FILE        "Etc"
+#define DEFAULT_SPR_LIB_FILE        "Lib"
 
 // --------------------------------------------------------------------------------------------------------------------
 // - Common macros for service and client
@@ -47,10 +44,11 @@
 // --------------------------------------------------------------------------------------------------------------------
 // - Service name macro
 // --------------------------------------------------------------------------------------------------------------------
-#define SRV_NAME_BINDER             "bindermanagersrv"
+#define SRV_NAME_SERVICE_MANAGER    "servicemanagersrv"
 #define SRV_NAME_CONFIG_MANAGER     "configmanagersrv"
 #define SRV_NAME_PROPERTY           "propertiessrv"
 #define SRV_NAME_MEDIATOR           "mediatorsrv"
+#define SRV_NAME_TIME_MANAGER       "timemanagersrv"
 #define SRV_NAME_LOG                "logmanagersrv"
 #define SRV_NAME_SPARROW            "sparrowsrv"
 #define SRV_NAME_POWER_MANAGER      "powermanagersrv"

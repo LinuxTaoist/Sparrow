@@ -7,19 +7,13 @@
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2023/12/21
- *
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2023/12/21 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #ifndef __POWER_MANAGER_H__
 #define __POWER_MANAGER_H__
 
 #include <vector>
+#include <functional>
 #include "SprObserverWithMQueue.h"
 
 namespace {
@@ -47,31 +41,30 @@ namespace {
     ENUM_OR_STRING(LEV2_POWER_BUTT)
 
 // 一级状态:
-enum EPowerLev1State
-{
+enum EPowerLev1State {
     POWER_LEV1_MACROS
 };
 
 //二级状态:
-enum EPowerLev2State
-{
+enum EPowerLev2State {
     POWER_LEV2_MACROS
 };
 
-struct StandbyDetail
-{
+struct StandbyDetail {
     InternalDefs::EPreStandbyAck preStandbyAck;
     InternalDefs::EModuleBootPriority priority;
 };
 
-class PowerManager : public SprObserverWithMQueue
-{
+using AEventCbType = std::function<void(uint32_t event, void* args, uint32_t size)>;
+
+class PowerManager : public SprObserverWithMQueue {
 public:
-    PowerManager(ModuleIDType id, const std::string& name);
-    virtual ~PowerManager();
+    PowerManager();
+    ~PowerManager() override;
 
     int32_t Init() override;
     int32_t ProcessMsg(const SprMsg& msg) override;
+    void RegisterPostAEvent(AEventCbType cb);
 
 private:
      /* 更新一级状态 */
@@ -95,9 +88,9 @@ private:
     void NotifyAllWithStandby();
     void NotifyAllWithSleep();
     void NotifyEvent(uint32_t event);
-    void PostAEvent(uint32_t event, void* args = nullptr, int32_t size = 0);
-    bool IsAllowStandbyWithAllObserver();
+    void PostAEvent(uint32_t event, void* args = nullptr, uint32_t size = 0);
     void ResetAllObserverPreStandbyAck();
+    InternalDefs::EPreStandbyAck CheckPreStandbyAcks();
 
     /* 消息响应函数 */
     void MsgRespondObserverRegister(const SprMsg& msg);
@@ -138,6 +131,7 @@ private:
     uint32_t mCurNotifyStandbyEvent;
     EPowerLev1State mCurLev1State;
     EPowerLev2State mCurLev2State;
+    AEventCbType mPostAEventCallback;
     InternalDefs::EStartupType mStartupType;
     InternalDefs::EWakeupSourceType mWakeupSourceType;
     InternalDefs::EStandbyReasonType mStandbyReason;

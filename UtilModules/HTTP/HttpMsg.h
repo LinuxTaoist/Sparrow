@@ -7,14 +7,7 @@
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2024/12/10
- *
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2024/12/10 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #ifndef __HTTP_MSG_H__
 #define __HTTP_MSG_H__
@@ -23,8 +16,7 @@
 #include <string>
 #include <stdint.h>
 
-class HttpMsgBase
-{
+class HttpMsgBase {
 public:
     HttpMsgBase() = default;
     virtual ~HttpMsgBase() = default;
@@ -36,13 +28,12 @@ public:
     virtual int32_t Encode(std::string& bytes) = 0;
 };
 
-class HttpMsgRequest : public HttpMsgBase
-{
+class HttpMsgRequest : public HttpMsgBase {
 public:
     HttpMsgRequest() = default;
     explicit HttpMsgRequest(const std::string& bytes);
     HttpMsgRequest(const std::string& method, const std::string& uri, const std::string& version);
-    virtual ~HttpMsgRequest();
+    ~HttpMsgRequest() override;
 
     int32_t SetMethod(const std::string& method);
     int32_t SetURI(const std::string& uri);
@@ -69,13 +60,12 @@ private:
     std::string mMsgBody;
 };
 
-class HttpMsgResponse : public HttpMsgBase
-{
+class HttpMsgResponse : public HttpMsgBase {
 public:
     HttpMsgResponse() = default;
     explicit HttpMsgResponse(const std::string& bytes);
     HttpMsgResponse(const std::string& version, int32_t status, const std::string& body = "");
-    virtual ~HttpMsgResponse();
+    ~HttpMsgResponse() override;
 
     int32_t SetHttpVersion(const std::string& version);
     int32_t SetStatusCode(int32_t status);

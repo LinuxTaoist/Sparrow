@@ -7,31 +7,29 @@
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2024/05/17
- *
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2024/05/17 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #ifndef __POWER_MANAGER_HUB_H__
 #define __POWER_MANAGER_HUB_H__
 
 #include <string>
 #include "PowerManager.h"
-#include "BinderHub.h"
+#include "BinderInterface.h"
 
-class PowerManagerHub : public BinderHub
-{
+class PowerManagerHub : public BinderInterface {
 public:
     PowerManagerHub(const std::string& srvName, PowerManager* powerManager);
-    virtual ~PowerManagerHub();
+    ~PowerManagerHub() override;
 
-    void handleCmd(const std::shared_ptr<Parcel>& pReqParcel, const std::shared_ptr<Parcel>& pRspParcel, int cmd) override;
+    int32_t OnTransact(Parcel& data, Parcel& reply) override;
+    int32_t InitializeHub();
+    int32_t DestroyHub();
 
 private:
+    void RegisterBinderLog();
+
+private:
+    std::string mSrvName;
     PowerManager* mPowerManager;
 };
 

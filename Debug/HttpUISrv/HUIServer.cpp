@@ -7,25 +7,23 @@
  *  @version    : 1.0
  *  @brief      : HTTP UI Server implementation
  *  @date       : 2026/05/28
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2026/05/28 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #include <stdio.h>
 #include <list>
 #include <iomanip>
 #include <memory>
 #include <sstream>
+#include <algorithm>
+#include <iterator>
 #include "PSocket.h"
 #include "EpollEventHandler.h"
 #include "HttpCommon.h"
 #include "HttpProtocol.h"
-#include "SprMediatorInterface.h"
 #include "SprLog.h"
+#include "SprEnumHelper.h"
+#include "SprMediatorInterface.h"
+#include "StatusMonitorInterface.h"
 #include "HUIServer.h"
 #include "HUIRender.h"
 #include "HUIShell.h"
@@ -36,8 +34,7 @@ using namespace std;
 
 namespace {
 
-std::string UrlDecode(const std::string& input)
-{
+std::string UrlDecode(const std::string& input) {
     std::string result;
     for (size_t i = 0; i < input.length(); ++i) {
         if (input[i] == '%' && i + 2 < input.length()) {
@@ -57,8 +54,7 @@ std::string UrlDecode(const std::string& input)
     return result;
 }
 
-std::string EscapeJson(const std::string& input)
-{
+std::string EscapeJson(const std::string& input) {
     std::ostringstream oss;
     for (const auto c : input) {
         switch (c) {
@@ -98,8 +94,7 @@ std::string EscapeJson(const std::string& input)
     return oss.str();
 }
 
-std::string BuildJsonStatus(int32_t queues, int32_t pending, int32_t total, int32_t peak, const std::string& busiest)
-{
+std::string BuildJsonStatus(int32_t queues, int32_t pending, int32_t total, int32_t peak, const std::string& busiest) {
     std::ostringstream oss;
     oss << "{"
         << "\"queues\":" << queues << ","
@@ -111,8 +106,7 @@ std::string BuildJsonStatus(int32_t queues, int32_t pending, int32_t total, int3
     return oss.str();
 }
 
-std::string BuildJsonQueue(const SMQueueDetails& mq)
-{
+std::string BuildJsonQueue(const SMQueueDetails& mq) {
     std::ostringstream oss;
     oss << "{"
         << "\"name\":\"" << EscapeJson(mq.mqName) << "\","
@@ -124,8 +118,7 @@ std::string BuildJsonQueue(const SMQueueDetails& mq)
     return oss.str();
 }
 
-std::string GetHttpStatus()
-{
+std::string GetHttpStatus() {
     int32_t queueCount = 0;
     int32_t pendingMsgs = 0;
     int32_t totalMsgs = 0;
@@ -134,7 +127,9 @@ std::string GetHttpStatus()
 
     std::vector<SMQueueDetails> mqAttrVec;
     SprMediatorInterface* pMediator = SprMediatorInterface::GetInstance();
-    if (pMediator != nullptr && pMediator->GetAllMQStatus(mqAttrVec) == 0) {
+    if (pMediator != nullptr   &&
+        pMediator->Init() == 0 &&
+        pMediator->GetAllMQStatus(mqAttrVec) == 0) {
         queueCount = static_cast<int32_t>(mqAttrVec.size());
         for (const auto& mqInfo : mqAttrVec) {
             pendingMsgs += mqInfo.mqAttr.mq_curmsgs;
@@ -149,16 +144,14 @@ std::string GetHttpStatus()
     return BuildJsonStatus(queueCount, pendingMsgs, totalMsgs, usedPeak, busiestQueue);
 }
 
-std::string GetQueueDetails()
-{
+std::string GetQueueDetails() {
     std::vector<SMQueueDetails> mqAttrVec;
     SprMediatorInterface* pMediator = SprMediatorInterface::GetInstance();
 
     std::vector<std::string> jsonItems;
-    if (pMediator != nullptr && pMediator->GetAllMQStatus(mqAttrVec) == 0) {
-        for (const auto& mq : mqAttrVec) {
-            jsonItems.push_back(BuildJsonQueue(mq));
-        }
+    if (pMediator != nullptr && pMediator->Init() == 0 && pMediator->GetAllMQStatus(mqAttrVec) == 0) {
+        std::transform(mqAttrVec.begin(), mqAttrVec.end(), std::back_inserter(jsonItems),
+                       [](const SMQueueDetails& mq) { return BuildJsonQueue(mq); });
     }
 
     std::ostringstream oss;
@@ -171,27 +164,54 @@ std::string GetQueueDetails()
     return oss.str();
 }
 
-std::string GetHtmlPage(const std::string& activePage)
-{
+std::string GetHtmlPage(const std::string& activePage) {
     return HUIRender::BuildHtmlPage(activePage);
 }
 
-std::string GetDeviceProfile()
-{
+std::string GetDeviceProfile() {
     std::string profile;
     HUIShell::GetDeviceProfile(profile);
     return profile;
 }
 
-std::string GetResourceUsage()
-{
+std::string GetResourceUsage() {
     std::string resources;
     HUIShell::GetResourceUsage(resources);
     return resources;
 }
 
-std::string ExecuteShellCommand(const std::string& cmd)
-{
+std::string GetStatusMonitorEvents() {
+    std::vector<StatusEvent> events;
+    StatusMonitorInterface* pStatusMonitor = StatusMonitorInterface::GetInstance();
+    if (pStatusMonitor == nullptr) {
+        return "[]";
+    }
+
+    if (pStatusMonitor->Init() != 0 || pStatusMonitor->GetAllEvents(events) != 0) {
+        return "[]";
+    }
+
+    std::ostringstream oss;
+    oss << "[";
+    for (size_t i = 0; i < events.size(); ++i) {
+        if (i > 0) {
+            oss << ",";
+        }
+
+        const StatusEvent& event = events[i];
+        oss << "{"
+            << "\"moduleId\":" << event.sModuleID << ","
+            << "\"level\":" << InternalDefs::GetSprErrorLevel(event.sErrorCode) << ","
+            << "\"errCode\":" << event.sErrorCode << ","
+            << "\"time\":" << event.sTime << ","
+            << "\"text\":\"" << EscapeJson(event.sText) << "\""
+            << "}";
+    }
+    oss << "]";
+    return oss.str();
+}
+
+std::string ExecuteShellCommand(const std::string& cmd) {
     if (cmd.empty()) {
         std::ostringstream oss;
         oss << "{\"prompt\":\"" << EscapeJson(HUIShell::GetPrompt()) << "\",\"output\":\"\",\"exitCode\":0}";
@@ -216,15 +236,13 @@ std::string ExecuteShellCommand(const std::string& cmd)
     return oss.str();
 }
 
-std::string BuildShellInitResponse()
-{
+std::string BuildShellInitResponse() {
     std::ostringstream oss;
     oss << "{\"prompt\":\"" << EscapeJson(HUIShell::GetPrompt()) << "\"}";
     return oss.str();
 }
 
-std::string BuildShellWriteResponse(const std::string& cmd)
-{
+std::string BuildShellWriteResponse(const std::string& cmd) {
     std::string promptBefore;
     int ret = HUIShell::SendCommand(cmd, promptBefore);
 
@@ -236,8 +254,7 @@ std::string BuildShellWriteResponse(const std::string& cmd)
     return oss.str();
 }
 
-std::string BuildShellReadResponse()
-{
+std::string BuildShellReadResponse() {
     std::string output;
     std::string promptAfter;
     bool promptReady = false;
@@ -253,16 +270,14 @@ std::string BuildShellReadResponse()
     return oss.str();
 }
 
-std::string BuildShellInterruptResponse()
-{
+std::string BuildShellInterruptResponse() {
     int ret = HUIShell::Interrupt();
     std::ostringstream oss;
     oss << "{\"ok\":" << (ret == 0 ? "true" : "false") << "}";
     return oss.str();
 }
 
-void BuildHttpResponse(const std::string& uri, std::string& body, int32_t& statusCode, bool& isHtmlResponse)
-{
+void BuildHttpResponse(const std::string& uri, std::string& body, int32_t& statusCode, bool& isHtmlResponse) {
     statusCode = HTTP_STATUS_404;
     isHtmlResponse = false;
     body.clear();
@@ -287,6 +302,13 @@ void BuildHttpResponse(const std::string& uri, std::string& body, int32_t& statu
     } else if (uri == "/api/resources") {
         statusCode = HTTP_STATUS_200;
         body = GetResourceUsage();
+    } else if (uri == "/statusmonitor" || uri == "/monitor") {
+        statusCode = HTTP_STATUS_200;
+        body = GetHtmlPage("statusmonitor");
+        isHtmlResponse = true;
+    } else if (uri == "/api/statusmonitor") {
+        statusCode = HTTP_STATUS_200;
+        body = GetStatusMonitorEvents();
     } else if (uri == "/api/shell/init") {
         statusCode = HTTP_STATUS_200;
         body = BuildShellInitResponse();
@@ -327,17 +349,14 @@ void BuildHttpResponse(const std::string& uri, std::string& body, int32_t& statu
 
 }  // namespace
 
-HUIServer::HUIServer() : mPort(HUI_DEFAULT_PORT), mRunning(false)
-{
+HUIServer::HUIServer() : mPort(HUI_DEFAULT_PORT), mRunning(false) {
 }
 
-HUIServer::~HUIServer()
-{
+HUIServer::~HUIServer() {
     Stop();
 }
 
-int HUIServer::Start(int port)
-{
+int HUIServer::Start(int port) {
     mPort = port;
     mRunning = true;
 
@@ -413,7 +432,6 @@ int HUIServer::Start(int port)
     return 0;
 }
 
-void HUIServer::Stop()
-{
+void HUIServer::Stop() {
     mRunning = false;
 }

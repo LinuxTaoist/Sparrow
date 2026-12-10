@@ -7,13 +7,7 @@
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2026/07/29
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2026/07/27 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #include "HwInterfaceHub.h"
 
@@ -32,10 +26,6 @@ void HwInterfaceHub::RegisterPower(PowerCreator c) {
 
 void HwInterfaceHub::RegisterGpio(GpioCreator c) {
     mGpioCreator = std::move(c);
-}
-
-void HwInterfaceHub::RegisterUart(UartCreator c) {
-    mUartCreator = std::move(c);
 }
 
 void HwInterfaceHub::RegisterWatchdog(WatchdogCreator c) {
@@ -58,16 +48,16 @@ void HwInterfaceHub::RegisterSim(SimCreator c) {
     mSimCreator = std::move(c);
 }
 
+void HwInterfaceHub::RegisterUart(UartCreator c) {
+    mUartCreator = std::move(c);
+}
+
 void HwInterfaceHub::UnregisterPower() {
     mPowerCreator = nullptr;
 }
 
 void HwInterfaceHub::UnregisterGpio() {
     mGpioCreator = nullptr;
-}
-
-void HwInterfaceHub::UnregisterUart() {
-    mUartCreator = nullptr;
 }
 
 void HwInterfaceHub::UnregisterWatchdog() {
@@ -90,16 +80,16 @@ void HwInterfaceHub::UnregisterSim() {
     mSimCreator = nullptr;
 }
 
+void HwInterfaceHub::UnregisterUart() {
+    mUartCreator = nullptr;
+}
+
 IHwPower* HwInterfaceHub::GetPower() {
     return mPowerCreator ? mPowerCreator() : nullptr;
 }
 
 IHwGpio* HwInterfaceHub::GetGpio() {
     return mGpioCreator ? mGpioCreator() : nullptr;
-}
-
-IHwUart* HwInterfaceHub::GetUart() {
-    return mUartCreator ? mUartCreator() : nullptr;
 }
 
 IHwWatchdog* HwInterfaceHub::GetWatchdog() {
@@ -120,4 +110,8 @@ IHwDevice* HwInterfaceHub::GetDevice() {
 
 IHwSim* HwInterfaceHub::GetSim() {
     return mSimCreator ? mSimCreator() : nullptr;
+}
+
+std::unique_ptr<IHwUart> HwInterfaceHub::CreateUart() {
+    return mUartCreator ? mUartCreator() : nullptr;
 }

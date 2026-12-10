@@ -7,14 +7,7 @@
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2026/05/05
- *
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2026/05/05 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #include "CLog.h"
 #include "CAtom.h"
@@ -71,6 +64,11 @@ std::shared_ptr<CNode> CJConfigParser::ParseJsonToNode(cJSON* pJson, const std::
     cJSON* pName = cJSON_GetObjectItem(pJson, TEXT_NAME_TAG);
     if (cJSON_IsString(pName)) {
         pCurNode->SetName(pName->valuestring);
+    }
+
+    cJSON* pMatch = cJSON_GetObjectItem(pJson, TEXT_SWITCH_VALUE_TAG);
+    if (cJSON_IsNumber(pMatch)) {
+        pCurNode->SetSwitchValue(static_cast<int64_t>(pMatch->valuedouble));
     }
 
     cJSON* pValue = cJSON_GetObjectItem(pJson, TEXT_VALUE_TAG);

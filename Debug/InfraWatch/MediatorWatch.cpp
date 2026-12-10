@@ -7,40 +7,43 @@
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2024/04/23
- *
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2024/04/23 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #include <stdio.h>
-#include "SprMediatorInterface.h"
 #include "InfraCommon.h"
+#include "SprMediatorInterface.h"
 #include "MediatorWatch.h"
 
 #define SPR_LOG(fmt, args...)  printf(fmt, ##args)
 
-MediatorWatch theMediatorWatch;
-
-char MediatorWatch::MenuEntry()
-{
-    char bInput = 0;
-    do {
-        HandleInputInMenu(bInput);
-        char input = InfraWatch::WaitUserInputWithoutEnter();
-        bInput = toupper(input);
-    } while(bInput != 'Q');
-
-    return bInput;
+MediatorWatch& MediatorWatch::GetInstance() {
+    static MediatorWatch instance;
+    return instance;
 }
 
-char MediatorWatch::HandleInputInMenu(char input)
-{
+void MediatorWatch::SetUp() {
+    SprMediatorInterface* pMediator = SprMediatorInterface::GetInstance();
+    if (pMediator == nullptr || pMediator->Init() != 0) {
+        SPR_LOG("Mediator init failed\n");
+    }
+}
+
+void MediatorWatch::TearDown() {
+    SprMediatorInterface* pMediator = SprMediatorInterface::GetInstance();
+    if (pMediator != nullptr) {
+        (void)pMediator->Deinit();
+    }
+}
+
+void MediatorWatch::Usage() {
     ShowMQStatus();
-    switch(input) {
+    SPR_LOG("Press 'S' to query signal\n");
+    SPR_LOG("Press 'M' to see more \n");
+    SPR_LOG("Press 'Q' to back \n");
+}
+
+void MediatorWatch::Menu(char input) {
+    switch (toupper(input)) {
         case 'M': {
             ShowFieldDetails();
             break;
@@ -49,35 +52,43 @@ char MediatorWatch::HandleInputInMenu(char input)
             ShowSignalName();
             break;
         }
+        case 'Q': {
+            break;
+        }
         default: {
-            SPR_LOG("Press 'S' to query signal\n");
-            SPR_LOG("Press 'M' to see more \n");
             break;
         }
     }
-
-    SPR_LOG("Press 'Q' to back \n");
-    return input;
 }
 
-char MediatorWatch::ShowSignalName()
-{
+char MediatorWatch::ShowSignalName() {
     SPR_LOG("\n");
     SPR_LOG("Input Signal Information: \n");
     SPR_LOG("----------------------------------------------------------------------------------------------------\n");
     SPR_LOG("- Input sig id: ");
     int sig = 0;
     InfraWatch::ReadIntFromUserInput(sig);
-    SPR_LOG("- Signal %d -> %s\n", sig, SprMediatorInterface::GetInstance()->GetSigalName(sig).c_str());
+    SprMediatorInterface* pMediator = SprMediatorInterface::GetInstance();
+    if (pMediator == nullptr) {
+        SPR_LOG("- Mediator instance is nullptr\n");
+        return -1;
+    }
+
+    SPR_LOG("- Signal %d -> %s\n", sig, pMediator->GetSigalName(sig).c_str());
     SPR_LOG("----------------------------------------------------------------------------------------------------\n");
     SPR_LOG("Press 'S' continue \n");
     return 0;
 }
 
-char MediatorWatch::ShowMQStatus()
-{
+char MediatorWatch::ShowMQStatus() {
     std::vector<SMQueueDetails> mqAttrVec;
-    SprMediatorInterface::GetInstance()->GetAllMQStatus(mqAttrVec);
+    SprMediatorInterface* pMediator = SprMediatorInterface::GetInstance();
+    if (pMediator == nullptr) {
+        SPR_LOG("Mediator instance is nullptr\n");
+        return -1;
+    }
+
+    pMediator->GetAllMQStatus(mqAttrVec);
 
     InfraWatch::ClearScreen();
     SPR_LOG("                                   Show All Message Queues                                          \n");
@@ -94,8 +105,7 @@ char MediatorWatch::ShowMQStatus()
     return 0;
 }
 
-char MediatorWatch::ShowFieldDetails()
-{
+char MediatorWatch::ShowFieldDetails() {
     SPR_LOG("\n");
     SPR_LOG("Field Descriptions:\n");
     SPR_LOG("----------------------------------------------------------------------------------------------------\n");

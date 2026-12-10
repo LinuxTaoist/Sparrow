@@ -7,14 +7,7 @@
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2024/04/23
- *
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2024/04/23 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #ifndef __INFRA_COMMON_H__
 #define __INFRA_COMMON_H__
@@ -27,10 +20,11 @@ namespace InfraWatch {
 #define CONTINUE_ON_NONQUIT(handle) while(toupper((handle())) != 'Q')
 
 void ClearScreen();
-char WaitUserInputUntilEnter();
-char WaitUserInputWithoutEnter();
+char WaitUserInputUntilEnter(const std::string& text = "");
+char WaitUserInputWithoutEnter(const std::string& text = "");
 int  ReadLineFromUserInput(std::string& input);
 int  ReadIntFromUserInput(int& input);
-};
+
+}; // namespace InfraWatch
 
 #endif // __INFRA_COMMON_H__

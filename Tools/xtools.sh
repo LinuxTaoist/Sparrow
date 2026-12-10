@@ -74,14 +74,30 @@ adb_push() {
         return 1
     fi
 
-    echo -e "${PURPLE} 开始推送文件 ${NC}"
+    local platform="$1"
+    local root_path="${2%/}"
+    local target_path="${root_path}/ota/Slots/SlotA"
+
     adb shell killall -10 servicemanagersrv
     sleep 2
-    adb shell rm -rf $2/Release/Bin/*
-    adb shell rm -rf $2/Release/Lib/*
-    adb shell mkdir -p $2/Release
-    adb push ../Release/$1/Bin  $2/Release/
-    adb push ../Release/$1/Lib  $2/Release/
+
+    if adb shell test -L "${target_path}"; then
+        echo -e "${PURPLE}错误: ${target_path} 是软链接；为避免覆盖 OTA 当前槽，拒绝直接推送。${NC}"
+        return 1
+    fi
+
+    echo -e "${PURPLE} 开始推送文件 ${NC}"
+    adb shell rm -rf "${target_path}/Etc/*"
+    adb shell rm -rf "${target_path}/Bin/*"
+    adb shell rm -rf "${target_path}/Lib/*"
+    adb shell rm -rf "${target_path}/Version"
+    adb shell mkdir -p "${target_path}"
+    adb shell ln -snf "${root_path}/ota/Slots/SlotA" "${root_path}/ota/Current"
+    adb shell ln -snf "${root_path}/ota/Current"     "${root_path}/Release"
+    adb push ../Release/${platform}/Etc     "${target_path}/"
+    adb push ../Release/${platform}/Bin     "${target_path}/"
+    adb push ../Release/${platform}/Lib     "${target_path}/"
+    adb push ../Release/${platform}/Version "${target_path}/"
 }
 
 # cmd commit-template
@@ -143,6 +159,36 @@ static_scan() {
     echo -e "${GREEN}开始静态代码扫描...${NC}"
     cd $(pwd)/cppcheck
     ./RunCppcheck.sh
+}
+
+## cmd gtest-report
+gtest_report() {
+    local tools_path
+    tools_path=$(pwd)
+    local script_path="${tools_path}/gtestreport/gtest_report.sh"
+
+    if [ ! -f "${script_path}" ]; then
+        echo -e "${RED}错误: 未找到 GTest 报告脚本: ${script_path}${NC}"
+        return 1
+    fi
+
+    echo -e "${GREEN}开始执行 GTest 测试报告（默认 --run）...${NC}"
+    bash "${script_path}" --run
+}
+
+## cmd gtest-coverage
+gtest_coverage() {
+    local tools_path
+    tools_path=$(pwd)
+    local script_path="${tools_path}/gtestreport/gtest_coverage.sh"
+
+    if [ ! -f "${script_path}" ]; then
+        echo -e "${RED}错误: 未找到 GTest 覆盖率脚本: ${script_path}${NC}"
+        return 1
+    fi
+
+    echo -e "${GREEN}开始执行 GTest 覆盖率报告（默认 --run-tests --strict-html）...${NC}"
+    bash "${script_path}" --run-tests --strict-html
 }
 
 ## start_valgrind
@@ -217,10 +263,12 @@ usage() {
     echo -e "${PURPLE}  $0 build-3rd                编译依赖的第三方库${NC}"
     echo -e "${PURPLE}  $0 new-platform <platform>  创建新项目${NC}"
     echo -e "${PURPLE}  $0 staticscan               执行静态代码扫描${NC}"
+    echo -e "${PURPLE}  $0 gtest-report             生成 GTest 测试结果报告（默认 run）${NC}"
+    echo -e "${PURPLE}  $0 gtest-coverage           生成 GTest 覆盖率报告（默认 run-tests --strict-html）${NC}"
     echo -e "${PURPLE}  $0 start-valgrind           启动valgrind${NC}"
     echo -e "${PURPLE}  $0 stop-valgrind            停止valgrind${NC}"
     echo -e "${PURPLE}  $0 help                     显示此帮助信息${NC}"
-    echo -e "${PURPLE}  $0 sync                     同步代码仓库${NC}"
+    echo -e "${PURPLE}  $0 sync-code                同步代码仓库${NC}"
     echo -e ""
     echo -e "${PURPLE}================================================================================${NC}"
 }
@@ -252,6 +300,12 @@ main() {
             new_platform "$2";;
         staticscan)
             static_scan
+            ;;
+        gtest-report)
+            gtest_report
+            ;;
+        gtest-coverage)
+            gtest_coverage
             ;;
         start-valgrind)
             start_valgrind

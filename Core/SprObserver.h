@@ -7,14 +7,7 @@
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2023/11/25
- *
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2023/11/25 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #ifndef __SPR_OBSERVER_H__
 #define __SPR_OBSERVER_H__
@@ -27,8 +20,7 @@
 
 using ModuleIDType = InternalDefs::ESprModuleID;
 
-class SprObserver
-{
+class SprObserver {
 public:
     /**
      * @brief  Construct/Destruct
@@ -46,6 +38,7 @@ public:
      * @return 0 on success, or -1 if an error occurred
      */
     virtual int32_t Initialize() final;
+    virtual int32_t Deinitialize() final;
 
     /**
      * @brief Get the module id
@@ -103,11 +96,12 @@ public:
 
 protected:
     /**
-     * @brief Initializes the framework module with overrides from derived framework modules
+     * @brief Initializes/Deinitializes the framework module with overrides from derived framework modules
      *
      * @return 0 on success, or -1 if an error occurred
      */
     virtual int32_t InitFramework();
+    virtual int32_t DeinitFramework();
 
      /**
      * @brief Initializes the business module with overrides from derived business modules
@@ -115,6 +109,14 @@ protected:
      * @return 0 on success, or -1 if an error occurred
      */
     virtual int32_t Init() = 0;
+    virtual int32_t Deinit();
+
+    /**
+     * @brief Initialize mediator proxy
+     *
+     * @return 0 on success, or -1 if an error occurred
+     */
+    SprMediatorProxy* GetMediatorProxy(InternalDefs::EProxyType type);
 
     /**
      * @brief Dump common versions for current module
@@ -144,7 +146,6 @@ protected:
     InternalDefs::EProxyType mProxyType;
     ModuleIDType mModuleID;
     std::string mModuleName;
-    SprMediatorProxy* mpMsgMediator;
 };
 
 #endif  // __SPR_OBSERVER_H__

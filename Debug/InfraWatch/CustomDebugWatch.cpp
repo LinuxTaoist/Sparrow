@@ -7,14 +7,7 @@
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2024/04/23
- *
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2024/04/23 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #include <stdio.h>
 #include <errno.h>
@@ -27,12 +20,27 @@ using namespace std;
 
 #define SPR_LOG(fmt, args...)  printf(fmt, ##args)
 
-CustomDebugWatch theCustomDebugWatch;
+CustomDebugWatch& CustomDebugWatch::GetInstance() {
+    static CustomDebugWatch instance;
+    return instance;
+}
 
-char CustomDebugWatch::MenuEntry()
-{
+void CustomDebugWatch::SetUp() {
+    DebugInterface* pDebug = DebugInterface::GetInstance();
+    if (pDebug == nullptr || pDebug->Init() != 0) {
+        SPR_LOG("DebugInterface init failed!\n");
+    }
+}
+
+void CustomDebugWatch::TearDown() {
+    DebugInterface* pDebug = DebugInterface::GetInstance();
+    if (pDebug != nullptr) {
+        pDebug->Deinit();
+    }
+}
+
+void CustomDebugWatch::Usage() {
     InfraWatch::ClearScreen();
-
     SPR_LOG("================================  Custom  Debug  ================================\n"
             "\n"
             "    1. AddTimerInOneSec    \n"
@@ -45,48 +53,32 @@ char CustomDebugWatch::MenuEntry()
             "    [Q] Quit\n"
             "\n"
             "=================================================================================\n");
-
-    char input = InfraWatch::WaitUserInputWithoutEnter();
-    HandleInputInMenu(input);
-    return input;
 }
 
-char CustomDebugWatch::HandleInputInMenu(char input)
-{
+void CustomDebugWatch::Menu(char input) {
     switch(input) {
         case '1': {
-            DebugInterface::GetInstance()->AddTimerInOneSec();
+            HandleAddTimerInOneSec();
             break;
         }
         case '2': {
-            DebugInterface::GetInstance()->DelTimerInOneSec();
+            HandleDelTimerInOneSec();
             break;
         }
         case '3': {
-            uint32_t repeatTimes;
-            int32_t delayInMilliSec;
-            int32_t intervalInMilliSec;
-
-            SPR_LOG("Input timer settings: <repetitions> <delay ms> <interval ms> \n");
-            int ret = scanf("%u %d %d", &repeatTimes, &delayInMilliSec, &intervalInMilliSec);
-            if (ret != 3) {
-                SPR_LOG("Invalid input! (%s)\n", strerror(errno));
-                break;
-            }
-
-            DebugInterface::GetInstance()->AddCustomTimer(repeatTimes, delayInMilliSec, intervalInMilliSec);
+            HandleAddCustomTimer();
             break;
         }
         case '4': {
-            DebugInterface::GetInstance()->DelCustomTimer();
+            HandleDelCustomTimer();
             break;
         }
         case '5': {
-            DebugInterface::GetInstance()->EnableRemoteShell();
+            HandleEnableRemoteShell();
             break;
         }
         case '6': {
-            DebugInterface::GetInstance()->DisableRemoteShell();
+            HandleDisableRemoteShell();
             break;
         }
         case 'q': {
@@ -95,6 +87,69 @@ char CustomDebugWatch::HandleInputInMenu(char input)
         default:
             break;
     }
+}
 
-    return 0;
+void CustomDebugWatch::HandleAddTimerInOneSec() {
+    DebugInterface* pDebug = DebugInterface::GetInstance();
+    if (pDebug == nullptr) {
+        SPR_LOG("DebugInterface instance is nullptr!\n");
+        return;
+    }
+    pDebug->AddTimerInOneSec();
+}
+
+void CustomDebugWatch::HandleDelTimerInOneSec() {
+    DebugInterface* pDebug = DebugInterface::GetInstance();
+    if (pDebug == nullptr) {
+        SPR_LOG("DebugInterface instance is nullptr!\n");
+        return;
+    }
+    pDebug->DelTimerInOneSec();
+}
+
+void CustomDebugWatch::HandleAddCustomTimer() {
+    uint32_t repeatTimes;
+    int32_t delayInMilliSec;
+    int32_t intervalInMilliSec;
+
+    SPR_LOG("Input timer settings: <repetitions> <delay ms> <interval ms> \n");
+    int ret = scanf("%u %d %d", &repeatTimes, &delayInMilliSec, &intervalInMilliSec);
+    if (ret != 3) {
+        SPR_LOG("Invalid input! (%s)\n", strerror(errno));
+        return;
+    }
+
+    DebugInterface* pDebug = DebugInterface::GetInstance();
+    if (pDebug == nullptr) {
+        SPR_LOG("DebugInterface instance is nullptr!\n");
+        return;
+    }
+    pDebug->AddCustomTimer(repeatTimes, delayInMilliSec, intervalInMilliSec);
+}
+
+void CustomDebugWatch::HandleDelCustomTimer() {
+    DebugInterface* pDebug = DebugInterface::GetInstance();
+    if (pDebug == nullptr) {
+        SPR_LOG("DebugInterface instance is nullptr!\n");
+        return;
+    }
+    pDebug->DelCustomTimer();
+}
+
+void CustomDebugWatch::HandleEnableRemoteShell() {
+    DebugInterface* pDebug = DebugInterface::GetInstance();
+    if (pDebug == nullptr) {
+        SPR_LOG("DebugInterface instance is nullptr!\n");
+        return;
+    }
+    pDebug->EnableRemoteShell();
+}
+
+void CustomDebugWatch::HandleDisableRemoteShell() {
+    DebugInterface* pDebug = DebugInterface::GetInstance();
+    if (pDebug == nullptr) {
+        SPR_LOG("DebugInterface instance is nullptr!\n");
+        return;
+    }
+    pDebug->DisableRemoteShell();
 }

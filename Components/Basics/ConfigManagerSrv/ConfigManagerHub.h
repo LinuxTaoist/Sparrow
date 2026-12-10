@@ -7,32 +7,29 @@
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2026/06/20
- *
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2026/06/20 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #ifndef __CONFIG_MANAGER_HUB_H__
 #define __CONFIG_MANAGER_HUB_H__
 
 #include <string>
 #include "ConfigManager.h"
-#include "BinderHub.h"
+#include "BinderInterface.h"
 
-class ConfigManagerHub : public BinderHub
-{
+class ConfigManagerHub : public BinderInterface {
 public:
     ConfigManagerHub(const std::string& srvName, ConfigManager* pManager);
-    virtual ~ConfigManagerHub();
+    ~ConfigManagerHub() override;
 
-    void handleCmd(const std::shared_ptr<Parcel>& pReqParcel,
-                   const std::shared_ptr<Parcel>& pRspParcel, int32_t cmd) override;
+    int32_t OnTransact(Parcel& data, Parcel& reply) override;
+    int32_t InitializeHub();
+    int32_t DestroyHub();
 
 private:
+    void RegisterBinderLog();
+
+private:
+    std::string mSrvName;
     ConfigManager* mConfigManager;
 };
 

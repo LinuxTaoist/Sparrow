@@ -7,35 +7,27 @@
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2023/12/13
- *
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2023/12/23 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #ifndef __SHARED_BINARY_TREE_H__
 #define __SHARED_BINARY_TREE_H__
 
-#include <semaphore.h>
 #include <map>
 #include <string>
+#include <stdint.h>
+#include <semaphore.h>
 
 #define SHARED_BTREE_KEY_MAX_LEN    32
 #define SHARED_BTREE_VALUE_MAX_LEN  64
 
-struct Node
-{
+struct Node {
     char key[SHARED_BTREE_KEY_MAX_LEN];
     char value[SHARED_BTREE_VALUE_MAX_LEN];
     uint32_t left;  // 改为偏移量，0表示空
     uint32_t right; // 改为偏移量，0表示空
 };
 
-class SharedBinaryTree
-{
+class SharedBinaryTree {
 public:
     SharedBinaryTree(const std::string& filename, size_t size, bool create = true);
     ~SharedBinaryTree();

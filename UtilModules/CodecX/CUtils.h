@@ -1,4 +1,5 @@
-/*--------------------------------------------------------------------------------------------------------------------
+/**
+ *---------------------------------------------------------------------------------------------------------------------
  *  @copyright Copyright (c) 2022  <dx_65535@163.com>.
  *
  *  @file       : CUtils.h
@@ -6,11 +7,6 @@
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2025/12/19
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
- *---------------------------------------------------------------------------------------------------------------------
- *  2025/12/19 | 1.0.0.1   | Xiang.D        | Create file
  *---------------------------------------------------------------------------------------------------------------------
  */
 #ifndef __CUTILS_H__
@@ -22,6 +18,9 @@
 #include <sstream>
 #include <iomanip>
 #include <type_traits>
+#include <algorithm>
+#include <iterator>
+#include <stdint.h>
 #include "CDefine.h"
 
 namespace CUtils {
@@ -271,9 +270,8 @@ int32_t VToS(const std::vector<T>& in, std::string& out, CEndianType type = CEND
     std::string tempStr;
     for (const auto& elem : in) {
         IToS(elem, tempStr, type);
-        for (char c : tempStr) {
-            srcBytes.push_back(static_cast<uint8_t>(c));
-        }
+        std::transform(tempStr.begin(), tempStr.end(), std::back_inserter(srcBytes),
+                       [](char ch) { return static_cast<uint8_t>(ch); });
     }
 
     const size_t srcTotalBytes = srcBytes.size();
@@ -360,8 +358,7 @@ int32_t VToV(const std::vector<T>& in, std::vector<U>& out, CEndianType type = C
 }
 
 template<typename T>
-std::string ToHexString(const std::vector<T>& vec)
-{
+std::string ToHexString(const std::vector<T>& vec) {
     std::stringstream ss;
     ss << std::hex << std::setfill('0');
     for (const auto& it : vec) {
@@ -379,8 +376,7 @@ std::string ToHexString(const std::vector<T>& vec)
  * @return  The string converted with space
  */
 template<typename T>
-std::string ToHexStringWithSpace(const std::vector<T>& vec)
-{
+std::string ToHexStringWithSpace(const std::vector<T>& vec) {
     std::stringstream ss;
     ss << std::hex << std::setfill('0');
     for (const auto& it : vec) {

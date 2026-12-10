@@ -7,30 +7,24 @@
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2024/04/23
- *
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2024/04/23 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #ifndef __POWER_MANAGER_WATCH_H__
 #define __POWER_MANAGER_WATCH_H__
 
-class PowerManagerWatch
-{
-public:
-    PowerManagerWatch() = default;
-    ~PowerManagerWatch() = default;
+#include "BaseWatch.h"
 
-    char MenuEntry();
+class PowerManagerWatch : public BaseWatch {
+public:
+    static PowerManagerWatch& GetInstance();
 
 private:
-    char HandleInputInMenu(char input);
+    PowerManagerWatch() = default;
+    ~PowerManagerWatch() override = default;
+    void SetUp() override;
+    void TearDown() override;
+    void Usage() override;
+    void Menu(char input) override;
 };
-
-extern PowerManagerWatch thePowerManagerWatch;
 
 #endif // __POWER_MANAGER_WATCH_H__

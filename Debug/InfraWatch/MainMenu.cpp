@@ -7,14 +7,7 @@
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2024/04/23
- *
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2024/04/23 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #include <stdio.h>
 #include "InfraCommon.h"
@@ -27,12 +20,13 @@ using namespace InfraWatch;
 
 #define SPR_LOG(fmt, args...)  printf(fmt, ##args)
 
-MainMenu theMainMenu;
+MainMenu& MainMenu::GetInstance() {
+    static MainMenu instance;
+    return instance;
+}
 
-char MainMenu::MenuEntry()
-{
+void MainMenu::Usage() {
     ClearScreen();
-
     SPR_LOG("==================================  MAIN MENU  ==================================\n"
             "\n"
             "    1. Display All Message Queues \n"
@@ -42,29 +36,24 @@ char MainMenu::MenuEntry()
             "    [Q] Quit\n"
             "\n"
             "=================================================================================\n");
-
-    char input = WaitUserInputWithoutEnter();
-    HandleInputInMenu(input);
-
-    return input;
 }
 
-char MainMenu::HandleInputInMenu(char input)
-{
+char MainMenu::Menu(char input) {
     switch(input) {
         case '1': {
-            CONTINUE_ON_NONQUIT(theMediatorWatch.MenuEntry);
+            MediatorWatch::GetInstance().Entry();
             break;
         }
         case '2': {
-            CONTINUE_ON_NONQUIT(theManagersWatch.MenuEntry);
+            ManagersWatch::GetInstance().Entry();
             break;
         }
         case '3': {
-            CONTINUE_ON_NONQUIT(theCustomDebugWatch.MenuEntry);
+            CustomDebugWatch::GetInstance().Entry();
             break;
         }
-        case 'q': {
+        case 'q':
+        case 'Q': {
             break;
         }
         default:
@@ -74,8 +63,13 @@ char MainMenu::HandleInputInMenu(char input)
     return 0;
 }
 
-int MainMenu::MenuLoop()
-{
-    CONTINUE_ON_NONQUIT(MenuEntry);
+int MainMenu::MenuLoop() {
+    char input = 0;
+    do {
+        Usage();
+        input = WaitUserInputWithoutEnter();
+        Menu(input);
+    } while (input != 'q' && input != 'Q');
+
     return 0;
 }

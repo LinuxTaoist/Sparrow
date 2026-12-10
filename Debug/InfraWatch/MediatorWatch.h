@@ -7,33 +7,28 @@
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2024/04/23
- *
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2024/04/23 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #ifndef __MEDIATOR_WATCH_H__
 #define __MEDIATOR_WATCH_H__
 
-class MediatorWatch
-{
-public:
-    MediatorWatch() = default;
-    ~MediatorWatch() = default;
+#include "BaseWatch.h"
 
-    char MenuEntry();
+class MediatorWatch : public BaseWatch {
+public:
+    static MediatorWatch& GetInstance();
 
 private:
-    char HandleInputInMenu(char input);
+    MediatorWatch() = default;
+    ~MediatorWatch() override = default;
+    void SetUp() override;
+    void TearDown() override;
+    void Usage() override;
+    void Menu(char input) override;
+
     char ShowMQStatus();
     char ShowFieldDetails();
     char ShowSignalName();
 };
-
-extern MediatorWatch theMediatorWatch;
 
 #endif // __MEDIATOR_WATCH_H__

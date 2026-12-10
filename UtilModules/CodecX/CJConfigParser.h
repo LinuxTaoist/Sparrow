@@ -7,14 +7,7 @@
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2026/05/05
- *
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2026/05/05 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #ifndef __CJSON_CONFIG_PARSER_H__
 #define __CJSON_CONFIG_PARSER_H__
@@ -28,6 +21,8 @@ class CJConfigParser {
 public:
     explicit CJConfigParser(const std::string& jText);
     ~CJConfigParser();
+    CJConfigParser(const CJConfigParser&) = delete;
+    CJConfigParser& operator=(const CJConfigParser&) = delete;
 
     std::shared_ptr<CNode> CJsonToNode();
 

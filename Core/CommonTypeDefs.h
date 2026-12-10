@@ -10,17 +10,13 @@
  *
  *  This header file serves as a repository for shared data structure types utilized by both client and server code.
  *  All common data structure definitions intended for use across both client and server should be encapsulated herein.
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2024/04/25 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #ifndef __COMMON_TYPE_DEFS_H__
 #define __COMMON_TYPE_DEFS_H__
 
+#include <string>
+#include <time.h>
 #include <stdint.h>
 #include <mqueue.h>
 
@@ -54,16 +50,25 @@ struct SMQueueDetails {
     mq_attr mqAttr;
 };
 
-enum EConfigScope
-{
+struct StatusEvent {
+    int32_t sModuleID;
+    time_t sTime;
+    int32_t sErrorCode;
+    std::string sText;
+
+    StatusEvent() : sModuleID(0), sTime(0), sErrorCode(0), sText() {}
+    StatusEvent(int32_t moduleID, time_t time, int32_t errorCode, const std::string& text)
+        : sModuleID(moduleID), sTime(time), sErrorCode(errorCode), sText(text) {}
+};
+
+enum EConfigScope {
     CONFIG_SCOPE_DEFAULT = 0,
     CONFIG_SCOPE_FACTORY,
     CONFIG_SCOPE_USER,
     CONFIG_SCOPE_BUTT
 };
 
-enum EConfigValueType
-{
+enum EConfigValueType {
     CONFIG_VALUE_TYPE_STRING = 0,
     CONFIG_VALUE_TYPE_BOOL,
     CONFIG_VALUE_TYPE_INT32,

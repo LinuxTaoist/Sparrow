@@ -7,25 +7,17 @@
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2024/08/20
- *
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2024/08/20 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #ifndef __M09_SUBACK_H__
 #define __M09_SUBACK_H__
 
 #include "MqttMsg.h"
 
-class Suback : public MqttMsgBase
-{
+class Suback : public MqttMsgBase {
 public:
     Suback();
-    virtual ~Suback();
+    ~Suback() override;
 
     int32_t DecodeVariableHeader(const std::string& bytes) override;
     int32_t DecodePayload(const std::string& bytes) override;

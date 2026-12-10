@@ -7,53 +7,45 @@
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2026/06/20
- *
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2026/06/20 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #include <unistd.h>
+#include <sys/stat.h>
 #include <fstream>
 #include <sstream>
 #include <vector>
 #include <string.h>
+#include <errno.h>
 #include "SprLog.h"
 #include "CommonMacros.h"
 #include "CoreTypeDefs.h"
 #include "CommonTypeDefs.h"
 #include "GeneralUtils.h"
+#include "SprProcInfo.h"
 #include "ConfigManager.h"
 
 using namespace InternalDefs;
 
 #define LOG_TAG "ConfigM"
 
-std::atomic<bool> ConfigManager::mRunning(true);
-
 static const char* CONFIG_DB_PATH = "/tmp/config_manager.db";
 static const char* CONFIG_BACKUP_PATH = "/tmp/config_manager.db.bak";
 static const char* CONFIG_CFG_PATH = "config_manager.conf";
 
-static std::string Trim(const std::string& text)
-{
-    std::string::size_type begin = text.find_first_not_of(" \t\r\n");
+static std::string Trim(const std::string& text) {
+    std::string::size_type begin = text.find_first_not_of(" \t\r");
     if (begin == std::string::npos) {
         return "";
     }
 
-    std::string::size_type end = text.find_last_not_of(" \t\r\n");
+    std::string::size_type end = text.find_last_not_of(" \t\r");
     return text.substr(begin, end - begin + 1);
 }
 
 static bool ParseSeedValue(const std::string& valueText,
                            std::string& nameSpace,
                            std::string& key,
-                           std::string& value)
-{
+                           std::string& value) {
     std::vector<std::string> tokens = GeneralUtils::Split(valueText, '|');
     if (tokens.size() < 3) {
         return false;
@@ -71,18 +63,54 @@ static bool ParseSeedValue(const std::string& valueText,
     return !nameSpace.empty() && !key.empty();
 }
 
+static bool EnsureParentDirectory(const std::string& filePath) {
+    if (filePath.empty()) {
+        return true;
+    }
+
+    std::string dirPath = filePath;
+    const size_t pos = dirPath.find_last_of('/');
+    if (pos == std::string::npos) {
+        return true;
+    }
+    dirPath = dirPath.substr(0, pos);
+    if (dirPath.empty() || dirPath == "/") {
+        return true;
+    }
+    if (access(dirPath.c_str(), F_OK) == 0) {
+        return true;
+    }
+
+    if (!EnsureParentDirectory(dirPath)) {
+        return false;
+    }
+
+    if (mkdir(dirPath.c_str(), S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH) == 0 || errno == EEXIST) {
+        return true;
+    }
+
+    SPR_LOGW("Create dir failed: %s (%s)", dirPath.c_str(), strerror(errno));
+    return false;
+}
+
 ConfigManager::ConfigManager()
-    : mMutex(), mCache(), mStore(nullptr), mCfgPath(CONFIG_CFG_PATH), mDbPath(CONFIG_DB_PATH), mBackupPath(CONFIG_BACKUP_PATH), mSeedItems()
-{
+    : mStore(nullptr), mDbPath(CONFIG_DB_PATH), mBackupPath(CONFIG_BACKUP_PATH) {
+    SprProcInfo* pProcInfo = SprProcInfo::GetInstance();
+    if (pProcInfo != nullptr) {
+        std::string etcPath = pProcInfo->GetRunEtcPath();
+        mCfgPath = etcPath + "/" + std::string(CONFIG_CFG_PATH);
+    }
+
+    SPR_LOGD("cfgPath = %s", mCfgPath.c_str());
 }
 
-ConfigManager::~ConfigManager()
-{
+ConfigManager::~ConfigManager() {
 }
 
-int32_t ConfigManager::Initialize()
-{
+int32_t ConfigManager::Init() {
     NONZERO_CHECK_RET(LoadCfgFile());
+    NONTRUE_CHECK_ERR(EnsureParentDirectory(mDbPath), -1);
+    NONTRUE_CHECK_ERR(EnsureParentDirectory(mBackupPath), -1);
 
     mStore.reset(new (std::nothrow) ConfigStore(mDbPath));
     POINTER_CHECK_ERR(mStore, -1);
@@ -91,11 +119,10 @@ int32_t ConfigManager::Initialize()
     return 0;
 }
 
-int32_t ConfigManager::LoadCfgFile()
-{
+int32_t ConfigManager::LoadCfgFile() {
     std::ifstream cfgFile(mCfgPath);
     if (!cfgFile.is_open()) {
-        SPR_LOGW("Open %s failed, use default path settings\n", mCfgPath.c_str());
+        SPR_LOGW("Open %s failed! (%s)", mCfgPath.c_str(), strerror(errno));
         return 0;
     }
 
@@ -148,7 +175,7 @@ int32_t ConfigManager::LoadCfgFile()
             if (ParseSeedValue(value, item.nameSpace, item.key, item.value)) {
                 mSeedItems.push_back(item);
             } else {
-                SPR_LOGW("Ignore invalid seed config: %s\n", line.c_str());
+                SPR_LOGW("Ignore invalid seed config: %s", line.c_str());
             }
         }
     }
@@ -156,8 +183,7 @@ int32_t ConfigManager::LoadCfgFile()
     return 0;
 }
 
-int32_t ConfigManager::ApplySeedItems()
-{
+int32_t ConfigManager::ApplySeedItems() {
     POINTER_CHECK_ERR(mStore, -1);
     for (size_t i = 0; i < mSeedItems.size(); ++i) {
         int32_t revision = 0;
@@ -168,7 +194,7 @@ int32_t ConfigManager::ApplySeedItems()
                                           "cfg_seed",
                                           revision);
         if (ret != 0) {
-            SPR_LOGE("Seed item failed, scope=%d ns=%s key=%s\n",
+            SPR_LOGE("Seed item failed, scope=%d ns=%s key=%s",
                      mSeedItems[i].scope,
                      mSeedItems[i].nameSpace.c_str(),
                      mSeedItems[i].key.c_str());
@@ -179,35 +205,19 @@ int32_t ConfigManager::ApplySeedItems()
     return 0;
 }
 
-int32_t ConfigManager::MainLoop()
-{
-    mRunning = true;
-    while (mRunning) {
-        usleep(100 * 1000);
-    }
-
-    return 0;
+std::string ConfigManager::MakeCacheKey(const std::string& nameSpace, const std::string& key) const {
+    std::string cacheKey = nameSpace;
+    cacheKey.push_back('\0');
+    cacheKey += key;
+    return cacheKey;
 }
 
-int32_t ConfigManager::StopWork()
-{
-    mRunning = false;
-    return 0;
-}
-
-std::string ConfigManager::MakeCacheKey(const std::string& nameSpace, const std::string& key) const
-{
-    return nameSpace + "\n" + key;
-}
-
-bool ConfigManager::IsValidScope(int32_t scope) const
-{
+bool ConfigManager::IsValidScope(int32_t scope) const {
     return scope >= CONFIG_SCOPE_DEFAULT && scope < CONFIG_SCOPE_BUTT;
 }
 
 int32_t ConfigManager::SetValue(const std::string& nameSpace, const std::string& key,
-                                const std::string& value, int32_t scope, int32_t& revision)
-{
+                                const std::string& value, int32_t scope, int32_t& revision) {
     if (nameSpace.empty() || key.empty() || !IsValidScope(scope)) {
         return -1;
     }
@@ -223,8 +233,7 @@ int32_t ConfigManager::SetValue(const std::string& nameSpace, const std::string&
 }
 
 int32_t ConfigManager::GetValue(const std::string& nameSpace, const std::string& key,
-                                std::string& value, int32_t& scope, int32_t& revision)
-{
+                                std::string& value, int32_t& scope, int32_t& revision) {
     if (nameSpace.empty() || key.empty()) {
         return -1;
     }
@@ -260,8 +269,7 @@ int32_t ConfigManager::GetValue(const std::string& nameSpace, const std::string&
 
 int32_t ConfigManager::SetRawValue(const std::string& nameSpace, const std::string& key,
                                    const void* data, int32_t size, int32_t valueType,
-                                   int32_t scope, int32_t& revision)
-{
+                                   int32_t scope, int32_t& revision) {
     if (nameSpace.empty() || key.empty() || !IsValidScope(scope) || data == nullptr || size <= 0) {
         return -1;
     }
@@ -285,8 +293,7 @@ int32_t ConfigManager::SetRawValue(const std::string& nameSpace, const std::stri
 
 int32_t ConfigManager::GetRawValue(const std::string& nameSpace, const std::string& key,
                                    void* data, int32_t size, int32_t valueType,
-                                   int32_t& scope, int32_t& revision)
-{
+                                   int32_t& scope, int32_t& revision) {
     if (nameSpace.empty() || key.empty() || data == nullptr || size <= 0) {
         return -1;
     }
@@ -318,8 +325,7 @@ int32_t ConfigManager::GetRawValue(const std::string& nameSpace, const std::stri
 }
 
 int32_t ConfigManager::DeleteValue(const std::string& nameSpace, const std::string& key,
-                                   int32_t scope, int32_t& revision)
-{
+                                   int32_t scope, int32_t& revision) {
     if (nameSpace.empty() || key.empty() || !IsValidScope(scope)) {
         return -1;
     }
@@ -334,8 +340,7 @@ int32_t ConfigManager::DeleteValue(const std::string& nameSpace, const std::stri
     return ret;
 }
 
-int32_t ConfigManager::ListNamespace(const std::string& nameSpace, std::map<std::string, std::string>& items)
-{
+int32_t ConfigManager::ListNamespace(const std::string& nameSpace, std::map<std::string, std::string>& items) {
     if (nameSpace.empty()) {
         return -1;
     }
@@ -345,14 +350,12 @@ int32_t ConfigManager::ListNamespace(const std::string& nameSpace, std::map<std:
     return mStore->ListNamespaceEffective(nameSpace, items);
 }
 
-int32_t ConfigManager::GetMeta(const std::string& nameSpace, const std::string& key, int32_t& scope, int32_t& revision)
-{
+int32_t ConfigManager::GetMeta(const std::string& nameSpace, const std::string& key, int32_t& scope, int32_t& revision) {
     std::string value;
     return GetValue(nameSpace, key, value, scope, revision);
 }
 
-int32_t ConfigManager::Backup()
-{
+int32_t ConfigManager::Backup() {
     std::lock_guard<std::mutex> lock(mMutex);
     POINTER_CHECK_ERR(mStore, -1);
     return mStore->Backup(mBackupPath);

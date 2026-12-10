@@ -7,14 +7,7 @@
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2026/07/27
- *
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2026/07/27 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #include <string>
 #include "HwCommonTypes.h"
@@ -34,7 +27,7 @@ int32_t HwUartDefault::Close() {
     return HW_ERR_NOT_IMPL;
 }
 
-int32_t HwUartDefault::Send(const uint8_t*, int32_t) {
+int32_t HwUartDefault::Send(const std::vector<uint8_t>&) {
     return HW_ERR_NOT_IMPL;
 }
 

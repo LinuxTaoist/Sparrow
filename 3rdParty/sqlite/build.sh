@@ -65,6 +65,11 @@ fi
 rm -rf "$WORK_DIR"
 mkdir -p "$WORK_DIR"
 
+cleanup() {
+    rm -rf "$WORK_DIR"
+}
+trap cleanup EXIT INT TERM
+
 TAR_LIST_FILE="${WORK_DIR}/tar.list"
 tar -tzf "$TARBALL" > "$TAR_LIST_FILE"
 TOP_DIR_NAME="$(head -n 1 "$TAR_LIST_FILE" | cut -d'/' -f1)"
@@ -95,7 +100,9 @@ if [[ -n "$SYSROOT" ]]; then
     C_FLAGS="${C_FLAGS} --sysroot=${SYSROOT}"
 fi
 if [[ -n "$C_FLAGS" ]]; then
-    export CFLAGS="$C_FLAGS"
+    export CFLAGS="$C_FLAGS -fPIC"
+else
+    export CFLAGS="-fPIC"
 fi
 
 CONFIGURE_ARGS=("--prefix=${INSTALL_DIR}" "--disable-shared" "--enable-static")
@@ -120,6 +127,4 @@ mkdir -p "$OUTPUT_INCLUDE_DIR" "$OUTPUT_LIB_DIR"
 cp -f "${INSTALL_DIR}/include/sqlite3.h" "$OUTPUT_INCLUDE_DIR/sqlite3.h"
 cp -f "${INSTALL_DIR}/include/sqlite3ext.h" "$OUTPUT_INCLUDE_DIR/sqlite3ext.h"
 cp -f "$SQLITE_LIB" "$OUTPUT_LIB_DIR/libsqlite3.a"
-
-rm -rf "$WORK_DIR"
 echo "sqlite build done: ${OUTPUT_LIB_DIR}"

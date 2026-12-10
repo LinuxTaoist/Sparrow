@@ -7,14 +7,7 @@
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2025/12/19
- *
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2025/12/19 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #ifndef __CDEFINE_H__
 #define __CDEFINE_H__
@@ -40,6 +33,10 @@
 #define TEXT_LEN_MODE_BIT           "bit"
 #define TEXT_LEN_MODE_BYTES         "bytes"
 #define TEXT_LEN_MODE_CONDITION     "condition"
+#define TEXT_LEN_MODE_SWITCH        "switch"
+
+#define TEXT_SWITCH_VALUE_TAG       "match"
+#define TEXT_SWITCH_DEFAULT_NAME    "case_default"
 
 #define TEXT_LEN_FORMULA_TAG        "len_formula"
 #define TEXT_LEN_FORMULA_CURPOS     "curpos"

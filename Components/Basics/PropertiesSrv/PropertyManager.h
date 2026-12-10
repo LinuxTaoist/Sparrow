@@ -2,19 +2,12 @@
  *---------------------------------------------------------------------------------------------------------------------
  *  @copyright Copyright (c) 2022  <dx_65535@163.com>.
  *
- *  @file       : PropertyManager.cpp
+ *  @file       : PropertyManager.h
  *  @author     : Xiang.D (dx_65535@163.com)
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2024/03/13
- *
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2024/03/13 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #ifndef __PROPERTY_MANAGER_H__
 #define __PROPERTY_MANAGER_H__
@@ -25,15 +18,14 @@
 #include "SharedBinaryTree.h"
 #include "SprObserverWithMQueue.h"
 
-class PropertyManager : public SprObserverWithMQueue
-{
+class PropertyManager : public SprObserverWithMQueue {
 public:
     /**
      * @brief GetInstance
      * @return PropertyManager*
      *
      */
-    static PropertyManager* GetInstance(ModuleIDType id, const std::string& name);
+    static PropertyManager* GetInstance();
 
     /**
      * @brief SetProperty
@@ -73,8 +65,8 @@ public:
     int32_t DumpProperties();
 
 private:
-    PropertyManager(ModuleIDType id, const std::string& name);
-    ~PropertyManager();
+    PropertyManager();
+    ~PropertyManager() override;
     PropertyManager(const PropertyManager&) = delete;
     PropertyManager& operator=(const PropertyManager&) = delete;
 
@@ -93,6 +85,7 @@ private:
     // Debug functions
     void DebugDumpPropertyList(const std::vector<std::string>& args);
 
+    bool IsDataDirUsable();
     int32_t DumpPropertyList();
     int32_t LoadPropertiesFromFile(const std::string& fileName);
     int32_t LoadPersistProperty();

@@ -7,14 +7,7 @@
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2026/07/27
- *
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2026/07/27 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #ifndef __HW_UART_DEFAULT_H__
 #define __HW_UART_DEFAULT_H__
@@ -30,7 +23,7 @@ public:
     std::string GetVersion() const override;
     int32_t Open(const std::string& port, const SHwUartConfig& config) override;
     int32_t Close() override;
-    int32_t Send(const uint8_t* data, int32_t len) override;
+    int32_t Send(const std::vector<uint8_t>& data) override;
     int32_t RegisterRecvCallback(HwUartRecvCb cb) override;
     int32_t Flush() override;
     bool IsOpen() const override;

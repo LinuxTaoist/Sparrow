@@ -7,14 +7,7 @@
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2025/12/19
- *
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2025/12/19 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #ifndef __CFIELD_H__
 #define __CFIELD_H__
@@ -28,7 +21,7 @@ public:
     CField& operator = (const CField& field);
     CField(CField&& field) = delete;
     CField& operator = (CField&& field) = delete;
-    ~CField();
+    ~CField() override;
 
     void SetLenReference(const std::string& lenReference);
     std::string GetLenReference();
@@ -54,8 +47,9 @@ private:
     int32_t CalculateChildNodesValueSum(int32_t& sum);
     int32_t DecodeStaticField(const std::vector<uint8_t>& bytes);
     int32_t DecodeDynamicField(const std::vector<uint8_t>& bytes);
+    int32_t DecodeSwitchField(const std::vector<uint8_t>& bytes);
     int32_t SetValue(const std::string& name, const std::vector<uint8_t>& value) override;
-    int32_t GetValue(const std::string& name, std::vector<uint8_t>& value);
+    int32_t GetValue(const std::string& name, std::vector<uint8_t>& value) override;
 
     std::vector<std::string> SplitPath(const std::string& path);
     std::shared_ptr<CNode> GetChildNode(const std::shared_ptr<CField>& pFieldNode, const std::string& childName);

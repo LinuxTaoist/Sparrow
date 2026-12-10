@@ -7,14 +7,7 @@
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2025/03/16
- *
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2025/03/16 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #include <thread>
 #include <atomic>
@@ -264,6 +257,8 @@ TEST_F(Util_ProcMutex, MultiProcessCrashRecovery) {
             perror("fork failed");
             // Clean up already created child processes
             for (pid_t p : child_pids) {
+                usleep(500000);
+                SPR_LOGD("Killing child process %d", p);
                 kill(p, SIGKILL);
             }
             FAIL() << "Failed to create child process";

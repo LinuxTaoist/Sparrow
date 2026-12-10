@@ -7,14 +7,7 @@
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2026/06/20
- *
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2026/06/20 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #ifndef __CONFIG_MANAGER_H__
 #define __CONFIG_MANAGER_H__
@@ -28,16 +21,12 @@
 #include <stdint.h>
 #include "ConfigStore.h"
 
-class ConfigManager
-{
+class ConfigManager {
 public:
     ConfigManager();
     ~ConfigManager();
 
-    int32_t Initialize();
-    int32_t MainLoop();
-    static int32_t StopWork();
-
+    int32_t Init();
     int32_t SetValue(const std::string& nameSpace, const std::string& key,
                      const std::string& value, int32_t scope, int32_t& revision);
     int32_t GetValue(const std::string& nameSpace, const std::string& key,

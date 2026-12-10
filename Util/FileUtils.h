@@ -7,14 +7,7 @@
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2023/11/25
- *
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2023/11/25 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #ifndef __FILE_UTILS_H__
 #define __FILE_UTILS_H__
@@ -66,7 +59,7 @@ ssize_t ReadFileToVector(const std::string& path, std::vector<T>& out, bool isBi
     }
 
     if (isBigEndian) {
-        for (auto& v : out) v = SwapEndian(v);
+        std::transform(out.begin(), out.end(), out.begin(), [](const T& value) { return SwapEndian(value); });
     }
 
     return static_cast<ssize_t>(fileSize);

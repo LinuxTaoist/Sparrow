@@ -12,15 +12,9 @@
  *  The static global object guarantees registration before main().
  *
  *  Real platforms provide their own HwRegister*.cpp in Hardware/<Family>/.
- *  They must follow the same pattern: each factory uses a function-local
- *  static instance and returns a reference.
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
+ *  UART factories create an independently owned instance per call. Other
+ *  device factories return a function-local static instance.
  *---------------------------------------------------------------------------------------------------------------------
- *  2026/07/27 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #include "HwInterfaceHub.h"
 #include "HwPowerDefault.h"
@@ -49,9 +43,8 @@ struct HwRegisterDefault {
             });
 
         HwInterfaceHub::RegisterUart(
-            []() -> IHwUart* {
-                static HwUartDefault instance;
-                return &instance;
+            []() -> std::unique_ptr<IHwUart> {
+                return std::unique_ptr<IHwUart>(new HwUartDefault());
             });
 
         HwInterfaceHub::RegisterWatchdog(

@@ -1,4 +1,5 @@
-/*--------------------------------------------------------------------------------------------------------------------
+/**
+ *---------------------------------------------------------------------------------------------------------------------
  *  @copyright Copyright (c) 2022  <dx_65535@163.com>.
  *
  *  @file       : CUtils.cpp
@@ -6,15 +7,11 @@
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2025/12/19
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
- *---------------------------------------------------------------------------------------------------------------------
- *  2025/12/19 | 1.0.0.1   | Xiang.D        | Create file
  *---------------------------------------------------------------------------------------------------------------------
  */
 #include <fstream>
 #include <algorithm>
+#include <numeric>
 #include "CUtils.h"
 
 namespace CUtils {
@@ -306,12 +303,8 @@ uint16_t Crc16(const std::vector<uint8_t>& bytes) {
 }
 
 uint8_t Bcc8(const std::vector<uint8_t>& bytes) {
-    uint8_t bcc = 0x00;
-    for (uint8_t byte : bytes) {
-        bcc ^= byte;
-    }
-
-    return bcc;
+    return std::accumulate(bytes.begin(), bytes.end(), static_cast<uint8_t>(0),
+                           [](uint8_t bcc, uint8_t byte) { return static_cast<uint8_t>(bcc ^ byte); });
 }
 
 } // namespace CUtils

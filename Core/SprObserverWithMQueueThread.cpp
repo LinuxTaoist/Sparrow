@@ -7,14 +7,7 @@
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2026/08/18
- *
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2026/08/18 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #include "SprLog.h"
 #include "CommonErrorCodes.h"
@@ -24,18 +17,32 @@ using namespace InternalDefs;
 
 #define LOG_TAG "SprObsThread"
 
-#define DEFAULT_QUEUE_MAX_SIZE  20
+#define DEFAULT_QUEUE_MAX_SIZE  1024
 #define DEFAULT_WAIT_TIMEOUT_MS 200
 
 SprObserverWithMQueueThread::SprObserverWithMQueueThread(ModuleIDType id, const std::string& name, EProxyType proxyType)
     : SprObserverWithMQueue(id, name, proxyType),
       mRunning(false),
       mMaxQueueSize(DEFAULT_QUEUE_MAX_SIZE) {
-    StartThread();
 }
 
 SprObserverWithMQueueThread::~SprObserverWithMQueueThread() {
     StopThread();
+}
+
+int32_t SprObserverWithMQueueThread::InitFramework() {
+    StartThread();
+    return SprObserverWithMQueue::InitFramework();
+}
+
+int32_t SprObserverWithMQueueThread::DeinitFramework() {
+    StopThread();
+    return SprObserverWithMQueue::DeinitFramework();
+}
+
+uint32_t SprObserverWithMQueueThread::GetPendingMsgCount() {
+    std::lock_guard<std::mutex> lock(mQueueMutex);
+    return (uint32_t)mMsgQueue.size();
 }
 
 int32_t SprObserverWithMQueueThread::ProcessRecvMsg(SprMsg& msg) {
@@ -87,8 +94,7 @@ void SprObserverWithMQueueThread::StartThread() {
     SPR_LOGD("Start MQ thread!");
 }
 
-void SprObserverWithMQueueThread::StopThread() {
-    {
+void SprObserverWithMQueueThread::StopThread() { {
         std::lock_guard<std::mutex> lock(mQueueMutex);
         std::queue<SprMsg> empty;
         std::swap(mMsgQueue, empty);

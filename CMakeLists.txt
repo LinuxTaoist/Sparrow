@@ -4,29 +4,26 @@ project(Sparrow)
 # 兼容CMAKE旧版本
 cmake_policy(SET CMP0046 OLD)
 
+## 设置全局位置无关代码标志
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+## 保存输出路径
+set(ETC_OUTPUT_PATH         ${OUTPUT_PATH}/Etc)
+set(HEADERS_OUTPUT_PATH     ${OUTPUT_PATH}/Inc)
+set(LIBRARY_OUTPUT_PATH     ${OUTPUT_PATH}/Lib)
+set(EXECUTABLE_OUTPUT_PATH  ${OUTPUT_PATH}/Bin)
+
 ## 路径设置
 set(PROJECT_PATH ${CMAKE_CURRENT_SOURCE_DIR})
 set(PLATFORM_OPTIONS_PATH ${PROJECT_PATH}/Platform/${PROJECT_PLATFORM}/Build/Options)
 
 ## 包含配置文件
 include(${PROJECT_PATH}/version.cmake)
+include(${PROJECT_PATH}/headers_config.cmake)
 include(${PROJECT_PATH}/modules_config.cmake)
 include(${PLATFORM_OPTIONS_PATH}/${PROJECT_PLATFORM}_modules_config.cmake)
 include(${PLATFORM_OPTIONS_PATH}/${PROJECT_PLATFORM}_compile_options.cmake)
-
-## 设置全局位置无关代码标志
-set(CMAKE_POSITION_INDEPENDENT_CODE ON)
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-
-## 保存输出路径
-set(LIBRARY_OUTPUT_PATH     ${OUTPUT_PATH}/Lib)
-set(EXECUTABLE_OUTPUT_PATH  ${OUTPUT_PATH}/Bin)
-
-## 打印所有开关状态
-message(STATUS "BUILD_DEBUG    = ${BUILD_DEBUG}")
-message(STATUS "BUILD_TESTCASE = ${BUILD_TESTCASE}")
-message(STATUS "BUILD_EXAMPLES = ${BUILD_EXAMPLES}")
-message(STATUS "BUILD_COVERAGE = ${BUILD_COVERAGE}")
 
 ## 链接库路径
 link_directories(${OUTPUT_PATH}/Lib)
@@ -40,7 +37,7 @@ set(CMAKE_EXE_LINKER_FLAGS      "${CMAKE_EXE_LINKER_FLAGS} -Wl,-rpath-link=${LIB
 set(CMAKE_SHARED_LINKER_FLAGS   "${CMAKE_SHARED_LINKER_FLAGS} -Wl,-rpath-link=${LIBRARY_OUTPUT_PATH}")
 
 ## 工程信息
-string(TIMESTAMP CURRENT_TIME "%Y-%m-%d %H:%M:%S")
+string(TIMESTAMP CURRENT_TIME "%Y-%m-%d %H:%M:%S UTC" UTC)
 cmake_host_system_information(RESULT HOSTNAME QUERY HOSTNAME)
 
 ## 打印工程信息
@@ -59,6 +56,25 @@ message("Module Config  : ${MODULE_CONFIG_VERSION}")
 message("OUTPUT_PATH    : ${OUTPUT_PATH}")
 message("======================================================================")
 
+## 打印编译开关
+message(STATUS "[Build Options]")
+message(STATUS "BUILD_DEBUG     = ${BUILD_DEBUG}")
+message(STATUS "BUILD_TESTCASE  = ${BUILD_TESTCASE}")
+message(STATUS "BUILD_CURL      = ${BUILD_CURL}")
+message(STATUS "BUILD_GDB       = ${BUILD_GDB}")
+message(STATUS "BUILD_I2C_TOOLS = ${BUILD_I2C_TOOLS}")
+message(STATUS "BUILD_STRACE    = ${BUILD_STRACE}")
+message(STATUS "BUILD_EXAMPLES  = ${BUILD_EXAMPLES}")
+message(STATUS "BUILD_COVERAGE  = ${BUILD_COVERAGE}")
+message(STATUS "BUILD_ASAN      = ${BUILD_ASAN}")
+message(STATUS "BUILD_STRIP     = ${BUILD_STRIP}")
+
+## 版本构建说明文件
+set(VERSION_TXT "${OUTPUT_PATH}/Version")
+file(WRITE "${VERSION_TXT}" "")
+file(APPEND "${VERSION_TXT}" "Version    : ${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_REVISION}-${VERSION_PRELEASE}\n")
+file(APPEND "${VERSION_TXT}" "Build Date : ${CURRENT_TIME}\n")
+
 add_definitions(-DPROJECT_INFO="${PROJECT_NAME} ${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_REVISION}-${VERSION_PRELEASE}")
 add_definitions(-DCXX_STANDARD="${CMAKE_CXX_STANDARD}")
 add_definitions(-DGXX_VERSION="${CMAKE_CXX_COMPILER_VERSION}")
@@ -73,12 +89,12 @@ add_definitions(-DHAL_FAMILY="${HAL_FAMILY}")
 
 add_subdirectory(3rdParty)
 add_subdirectory(3rdAdapter)
+add_subdirectory(UtilModules)
 add_subdirectory(Components)
 add_subdirectory(Core)
 add_subdirectory(Hardware)
 add_subdirectory(PrivateAPIs)
 add_subdirectory(PublicAPIs)
-add_subdirectory(UtilModules)
 
 ## 可选模块
 if (BUILD_DEBUG)

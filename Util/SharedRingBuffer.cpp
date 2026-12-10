@@ -7,14 +7,7 @@
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2024/03/26
- *
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2024/03/26 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #include <algorithm>
 #include <fcntl.h>
@@ -71,8 +64,7 @@ SharedRingBuffer::SharedRingBuffer(const std::string& path, uint32_t capacity)
 }
 
 // Used for slave mode
-SharedRingBuffer::SharedRingBuffer(const std::string& path)
-{
+SharedRingBuffer::SharedRingBuffer(const std::string& path) {
     mEnable = true;
     int fd = open(path.c_str(), O_RDWR);
     if (fd == -1) {
@@ -130,13 +122,11 @@ SharedRingBuffer::SharedRingBuffer(const std::string& path)
     mData = reinterpret_cast<uint8_t*>(mapMemory) + sizeof(Root);
 }
 
-SharedRingBuffer::~SharedRingBuffer()
-{
+SharedRingBuffer::~SharedRingBuffer() {
     munmap(mRoot, mMapCapacity);
 }
 
-int SharedRingBuffer::Write(const void* data, int32_t len)
-{
+int SharedRingBuffer::Write(const void* data, int32_t len) {
     int ret = -1;
     int retry = RETRY_TIMES;
 
@@ -149,13 +139,25 @@ int SharedRingBuffer::Write(const void* data, int32_t len)
     // Although post after it is written in the shared memory, synchronization still might not be timely,
     // and the AvailSpace() returns 0. Only add a retry to avoid it
     while (retry > 0) {
+        if (len <= 0 || (uint32_t)len > mDataCapacity) {
+            return -1;
+        }
+
         // SPSC: writer only reads rp (reader owns it), acquires to see reader's progress
         uint32_t curWp = mRoot->wp.load(std::memory_order_relaxed);
         uint32_t curRp = mRoot->rp.load(std::memory_order_acquire);
         int32_t avail = (curWp >= curRp) ? (mDataCapacity - curWp + curRp) : (curRp - curWp);
         if (avail >= len) {
-            if (curWp + (uint32_t)len >= mDataCapacity ||
-                curWp >= (mDataCapacity - RESERVER_SIZE)) {
+            const bool needWrap = (curWp + (uint32_t)len >= mDataCapacity) ||
+                                  (curWp >= (mDataCapacity - RESERVER_SIZE));
+            if (needWrap) {
+                // Only wrap when the head has enough contiguous room.
+                // Otherwise the frame would overwrite unread data.
+                if (curRp < static_cast<uint32_t>(len)) {
+                    retry--;
+                    usleep(RETRY_INTERVAL_US);
+                    continue;
+                }
                 curWp = 0;
             }
             memmove(reinterpret_cast<uint8_t*>(mData) + curWp, data, len);
@@ -176,8 +178,7 @@ int SharedRingBuffer::Write(const void* data, int32_t len)
     return ret;
 }
 
-int SharedRingBuffer::Read(void* data, int32_t len)
-{
+int SharedRingBuffer::Read(void* data, int32_t len) {
     int ret = -1;
     int retry = RETRY_TIMES;
 
@@ -267,7 +268,7 @@ bool SharedRingBuffer::IsReadable() const noexcept
         return false;
     }
 
-    return ((mRoot->rwStatus == CMD_READABLE) && AvailData() != 0);
+    return AvailData() != 0;
 }
 
 bool SharedRingBuffer::IsWriteable() const noexcept
@@ -319,8 +320,7 @@ void SharedRingBuffer::SetRWStatus(ECmdType type) const noexcept
 //     }
 // }
 
-void SharedRingBuffer::DumpErrorInfo()
-{
+void SharedRingBuffer::DumpErrorInfo() {
     if (!mEnable) {
         SPR_LOGE("SharedRingBuffer is disable!\n");
         return ;

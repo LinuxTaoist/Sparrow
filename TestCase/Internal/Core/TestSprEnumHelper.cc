@@ -7,14 +7,7 @@
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2025/03/15
- *
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2025/03/15 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #include <vector>
 #include <stdio.h>
@@ -88,6 +81,13 @@ TEST(Core_SprEnumHelper, GetSprPowerMBinderCmdText) {
     EXPECT_EQ(GetSprPowerMBinderCmdText(POWERM_CMD_BUTT), "POWERM_CMD_BUTT");
     EXPECT_EQ(GetSprPowerMBinderCmdText(POWERM_CMD_POWER_ON - 10), "UNDEFINED");
     EXPECT_EQ(GetSprPowerMBinderCmdText(POWERM_CMD_BUTT + 100), "UNDEFINED");
+}
+
+TEST(Core_SprEnumHelper, GetSprStatusMonitorMBinderCmdText) {
+    EXPECT_EQ(GetSprStatusMonitorMBinderCmdText(STATUSMON_CMD_GET_ALL_EVENTS), "STATUSMON_CMD_GET_ALL_EVENTS");
+    EXPECT_EQ(GetSprStatusMonitorMBinderCmdText(STATUSMON_CMD_GET_EVENT), "STATUSMON_CMD_GET_EVENT");
+    EXPECT_EQ(GetSprStatusMonitorMBinderCmdText(STATUSMON_CMD_GET_ALL_EVENTS - 10), "UNDEFINED");
+    EXPECT_EQ(GetSprStatusMonitorMBinderCmdText(STATUSMON_CMD_BUTT + 100), "UNDEFINED");
 }
 
 TEST(Core_SprEnumHelper, GetSprDebugMBinderCmdText) {

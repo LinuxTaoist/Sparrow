@@ -7,14 +7,9 @@
  *  @version    : 1.0
  *  @brief      : Remote shell command execution implementation
  *  @date       : 2026/05/28
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2026/05/28 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -22,10 +17,14 @@
 #include <signal.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <fstream>
 #include <pty.h>
 #include <pwd.h>
 #include <stdint.h>
+#include <iomanip>
 #include <sys/select.h>
+#include <sys/statvfs.h>
+#include <sys/utsname.h>
 #include <sys/wait.h>
 #include <algorithm>
 #include <sstream>
@@ -51,8 +50,80 @@ static pid_t gShellPid = -1;
 static bool gWaitingForPrompt = false;
 static std::mutex gSessionMutex;
 
-void UpdatePromptCacheLocked(const std::string& prompt)
-{
+std::string EscapeJson(const std::string& input) {
+    std::ostringstream oss;
+    for (const auto c : input) {
+        switch (c) {
+            case '"':
+                oss << "\\\"";
+                break;
+            case '\\':
+                oss << "\\\\";
+                break;
+            case '\b':
+                oss << "\\b";
+                break;
+            case '\f':
+                oss << "\\f";
+                break;
+            case '\n':
+                oss << "\\n";
+                break;
+            case '\r':
+                oss << "\\r";
+                break;
+            case '\t':
+                oss << "\\t";
+                break;
+            default:
+                if (static_cast<unsigned char>(c) < 0x20) {
+                    oss << "\\u"
+                        << std::hex << std::setw(4) << std::setfill('0')
+                        << static_cast<int>(static_cast<unsigned char>(c))
+                        << std::dec << std::setfill(' ');
+                } else {
+                    oss << c;
+                }
+                break;
+        }
+    }
+    return oss.str();
+}
+
+std::string FormatSize(uint64_t bytes) {
+    static const char* units[] = {"B", "K", "M", "G", "T"};
+    double size = static_cast<double>(bytes);
+    size_t unit = 0;
+    while (size >= 1024.0 && unit < sizeof(units) / sizeof(units[0]) - 1) {
+        size /= 1024.0;
+        ++unit;
+    }
+
+    std::ostringstream oss;
+    oss << std::fixed << std::setprecision(unit == 0 ? 0 : 1) << size << units[unit];
+    return oss.str();
+}
+
+std::string FormatUptime(uint64_t seconds) {
+    uint64_t days = seconds / 86400;
+    uint64_t hours = (seconds % 86400) / 3600;
+    uint64_t minutes = (seconds % 3600) / 60;
+    std::ostringstream oss;
+    if (days > 0) {
+        oss << days << (days == 1 ? " day" : " days");
+    }
+    if (hours > 0) {
+        if (days > 0) oss << ", ";
+        oss << hours << (hours == 1 ? " hour" : " hours");
+    }
+    if (minutes > 0 || (days == 0 && hours == 0)) {
+        if (days > 0 || hours > 0) oss << ", ";
+        oss << minutes << (minutes == 1 ? " minute" : " minutes");
+    }
+    return oss.str();
+}
+
+void UpdatePromptCacheLocked(const std::string& prompt) {
     gPrompt = prompt;
 
     size_t atPos = prompt.find('@');
@@ -69,8 +140,7 @@ void UpdatePromptCacheLocked(const std::string& prompt)
     }
 }
 
-void ResetSessionLocked(bool killChild)
-{
+void ResetSessionLocked(bool killChild) {
     if (gMasterFd >= 0) {
         close(gMasterFd);
         gMasterFd = -1;
@@ -89,8 +159,7 @@ void ResetSessionLocked(bool killChild)
     gWaitingForPrompt = false;
 }
 
-bool IsShellAliveLocked()
-{
+bool IsShellAliveLocked() {
     if (gShellPid <= 0) {
         return false;
     }
@@ -105,8 +174,7 @@ bool IsShellAliveLocked()
     return false;
 }
 
-bool WriteAllLocked(const std::string& data)
-{
+bool WriteAllLocked(const std::string& data) {
     const char* ptr = data.c_str();
     size_t remain = data.length();
     while (remain > 0) {
@@ -127,8 +195,7 @@ bool WriteAllLocked(const std::string& data)
     return true;
 }
 
-bool SelectReadableLocked(int waitMs)
-{
+bool SelectReadableLocked(int waitMs) {
     fd_set readfds;
     FD_ZERO(&readfds);
     FD_SET(gMasterFd, &readfds);
@@ -144,8 +211,7 @@ bool SelectReadableLocked(int waitMs)
     return ret > 0 && FD_ISSET(gMasterFd, &readfds);
 }
 
-bool DrainReadyOutputLocked()
-{
+bool DrainReadyOutputLocked() {
     char buf[4096];
     while (true) {
         ssize_t readLen = read(gMasterFd, buf, sizeof(buf));
@@ -170,8 +236,7 @@ bool DrainReadyOutputLocked()
     }
 }
 
-bool IsPartialPromptMarker(const std::string& text, size_t index)
-{
+bool IsPartialPromptMarker(const std::string& text, size_t index) {
     size_t remain = text.length() - index;
     size_t markerLen = strlen(PROMPT_MARKER);
     if (remain >= markerLen) {
@@ -181,8 +246,7 @@ bool IsPartialPromptMarker(const std::string& text, size_t index)
     return text.compare(index, remain, PROMPT_MARKER, remain) == 0;
 }
 
-bool TryConsumePrompt(const std::string& text, size_t index, std::string& prompt, size_t& consumed)
-{
+bool TryConsumePrompt(const std::string& text, size_t index, std::string& prompt, size_t& consumed) {
     size_t markerLen = strlen(PROMPT_MARKER);
     if (text.length() - index < markerLen) {
         return false;
@@ -205,8 +269,7 @@ bool TryConsumePrompt(const std::string& text, size_t index, std::string& prompt
     return false;
 }
 
-bool TrySkipEscapeSequence(const std::string& text, size_t index, size_t& consumed)
-{
+bool TrySkipEscapeSequence(const std::string& text, size_t index, size_t& consumed) {
     if (text[index] != 0x1b) {
         return false;
     }
@@ -248,8 +311,7 @@ bool TrySkipEscapeSequence(const std::string& text, size_t index, size_t& consum
     return true;
 }
 
-void ConsumeProcessedOutputLocked(std::string& output, bool& promptReady, std::string& promptAfter)
-{
+void ConsumeProcessedOutputLocked(std::string& output, bool& promptReady, std::string& promptAfter) {
     output.clear();
     promptReady = false;
     promptAfter.clear();
@@ -297,8 +359,7 @@ void ConsumeProcessedOutputLocked(std::string& output, bool& promptReady, std::s
     gRawBuffer.erase(0, i);
 }
 
-bool ReadOutputChunkLocked(std::string& output, std::string& promptAfter, bool& promptReady, int waitMs)
-{
+bool ReadOutputChunkLocked(std::string& output, std::string& promptAfter, bool& promptReady, int waitMs) {
     if (!gRawBuffer.empty()) {
         ConsumeProcessedOutputLocked(output, promptReady, promptAfter);
         if (!output.empty() || promptReady) {
@@ -321,8 +382,7 @@ bool ReadOutputChunkLocked(std::string& output, std::string& promptAfter, bool& 
     return true;
 }
 
-bool WaitForPromptLocked(std::string& output, std::string& promptAfter, int timeoutMs)
-{
+bool WaitForPromptLocked(std::string& output, std::string& promptAfter, int timeoutMs) {
     output.clear();
     promptAfter.clear();
     int elapsedMs = 0;
@@ -351,8 +411,7 @@ bool WaitForPromptLocked(std::string& output, std::string& promptAfter, int time
     return false;
 }
 
-int StartShellLocked()
-{
+int StartShellLocked() {
     ResetSessionLocked(true);
 
     int masterFd = -1;
@@ -409,8 +468,7 @@ int StartShellLocked()
     return 0;
 }
 
-int EnsureSessionLocked()
-{
+int EnsureSessionLocked() {
     if (gMasterFd >= 0 && IsShellAliveLocked()) {
         return 0;
     }
@@ -420,8 +478,7 @@ int EnsureSessionLocked()
 
 }  // namespace
 
-int InitSession()
-{
+int InitSession() {
     std::lock_guard<std::mutex> lock(gSessionMutex);
 
     char cwd[4096];
@@ -448,14 +505,12 @@ int InitSession()
     return EnsureSessionLocked();
 }
 
-std::string GetCurrentDir()
-{
+std::string GetCurrentDir() {
     std::lock_guard<std::mutex> lock(gSessionMutex);
     return gCurrentDir;
 }
 
-std::string GetPrompt()
-{
+std::string GetPrompt() {
     std::lock_guard<std::mutex> lock(gSessionMutex);
     if (EnsureSessionLocked() != 0) {
         return gUsername + "@" + gHostname + ":" + gCurrentDir + "$ ";
@@ -464,8 +519,7 @@ std::string GetPrompt()
     return gPrompt.empty() ? (gUsername + "@" + gHostname + ":" + gCurrentDir + "$ ") : gPrompt;
 }
 
-int SendCommand(const std::string& cmd, std::string& promptBefore)
-{
+int SendCommand(const std::string& cmd, std::string& promptBefore) {
     if (cmd.empty()) {
         return -1;
     }
@@ -486,8 +540,7 @@ int SendCommand(const std::string& cmd, std::string& promptBefore)
     return 0;
 }
 
-int ReadOutput(std::string& output, std::string& promptAfter, bool& promptReady, int waitMs)
-{
+int ReadOutput(std::string& output, std::string& promptAfter, bool& promptReady, int waitMs) {
     std::lock_guard<std::mutex> lock(gSessionMutex);
     if (EnsureSessionLocked() != 0) {
         return -1;
@@ -501,8 +554,7 @@ int ReadOutput(std::string& output, std::string& promptAfter, bool& promptReady,
     return 0;
 }
 
-int Interrupt()
-{
+int Interrupt() {
     std::lock_guard<std::mutex> lock(gSessionMutex);
     if (EnsureSessionLocked() != 0) {
         return -1;
@@ -519,8 +571,7 @@ int Interrupt()
     return 0;
 }
 
-int ExecuteCommand(const std::string& cmd, std::string& output, int timeoutMs)
-{
+int ExecuteCommand(const std::string& cmd, std::string& output, int timeoutMs) {
     output.clear();
     std::string promptBefore;
     if (SendCommand(cmd, promptBefore) != 0) {
@@ -551,59 +602,83 @@ int ExecuteCommand(const std::string& cmd, std::string& output, int timeoutMs)
     return -1;
 }
 
-int GetDeviceProfile(std::string& profile)
-{
+int GetDeviceProfile(std::string& profile) {
     std::ostringstream oss;
-    std::string hostname, uptime, kernel;
+    std::string hostname = "-";
+    std::string uptime = "-";
+    std::string kernel = "-";
 
-    // Get hostname
-    ExecuteCommand("hostname -f", hostname);
-    if (!hostname.empty() && hostname.back() == '\n') {
-        hostname.pop_back();
+    char hostnameBuffer[256] = {};
+    if (gethostname(hostnameBuffer, sizeof(hostnameBuffer) - 1) == 0) {
+        hostname = hostnameBuffer;
     }
 
-    // Get uptime
-    ExecuteCommand("uptime -p", uptime);
-    if (!uptime.empty() && uptime.back() == '\n') {
-        uptime.pop_back();
+    std::ifstream uptimeFile("/proc/uptime");
+    double uptimeSeconds = 0;
+    if (uptimeFile >> uptimeSeconds) {
+        uptime = FormatUptime(static_cast<uint64_t>(uptimeSeconds));
     }
 
-    // Get kernel version
-    ExecuteCommand("uname -r", kernel);
-    if (!kernel.empty() && kernel.back() == '\n') {
-        kernel.pop_back();
+    struct utsname systemInfo;
+    if (uname(&systemInfo) == 0) {
+        kernel = systemInfo.release;
     }
 
     oss << "{"
-        << "\"hostname\":\"" << (hostname.empty() ? "-" : hostname) << "\","
-        << "\"uptime\":\"" << (uptime.empty() ? "-" : uptime) << "\","
-        << "\"kernel\":\"" << (kernel.empty() ? "-" : kernel) << "\""
+        << "\"hostname\":\"" << EscapeJson(hostname) << "\","
+        << "\"uptime\":\"" << EscapeJson(uptime) << "\","
+        << "\"kernel\":\"" << EscapeJson(kernel) << "\""
         << "}";
 
     profile = oss.str();
     return 0;
 }
 
-int GetResourceUsage(std::string& resources)
-{
+int GetResourceUsage(std::string& resources) {
     std::ostringstream oss;
-    std::string meminfo, df;
+    std::string meminfo = "-";
+    std::string df = "-";
 
-    // Get memory info
-    ExecuteCommand("free -h | grep Mem | awk '{print $2, $3, $4}'", meminfo);
-    if (!meminfo.empty() && meminfo.back() == '\n') {
-        meminfo.pop_back();
+    std::ifstream memoryFile("/proc/meminfo");
+    std::string line;
+    uint64_t totalMemoryKB = 0;
+    uint64_t availableMemoryKB = 0;
+    while (std::getline(memoryFile, line)) {
+        std::istringstream fields(line);
+        std::string name;
+        uint64_t value = 0;
+        if (!(fields >> name >> value)) {
+            continue;
+        }
+        if (name == "MemTotal:") {
+            totalMemoryKB = value;
+        } else if (name == "MemAvailable:") {
+            availableMemoryKB = value;
+        }
+    }
+    if (totalMemoryKB > 0 && availableMemoryKB <= totalMemoryKB) {
+        uint64_t usedMemoryKB = totalMemoryKB - availableMemoryKB;
+        meminfo = FormatSize(totalMemoryKB * 1024) + " "
+            + FormatSize(usedMemoryKB * 1024) + " "
+            + FormatSize(availableMemoryKB * 1024);
     }
 
-    // Get disk usage
-    ExecuteCommand("df -h / | awk 'NR==2 {print $2, $3, $4, $5}'", df);
-    if (!df.empty() && df.back() == '\n') {
-        df.pop_back();
+    struct statvfs diskInfo;
+    if (statvfs("/", &diskInfo) == 0 && diskInfo.f_blocks > 0) {
+        uint64_t blockSize = diskInfo.f_frsize == 0 ? diskInfo.f_bsize : diskInfo.f_frsize;
+        uint64_t totalDisk = static_cast<uint64_t>(diskInfo.f_blocks) * blockSize;
+        uint64_t freeDisk = static_cast<uint64_t>(diskInfo.f_bfree) * blockSize;
+        uint64_t availableDisk = static_cast<uint64_t>(diskInfo.f_bavail) * blockSize;
+        uint64_t usedDisk = totalDisk > freeDisk ? totalDisk - freeDisk : 0;
+        unsigned int usedPercent = static_cast<unsigned int>(
+            static_cast<double>(usedDisk) * 100.0 / static_cast<double>(totalDisk) + 0.5);
+        df = FormatSize(totalDisk) + " " + FormatSize(usedDisk) + " "
+            + FormatSize(availableDisk) + " " + std::to_string(usedPercent) + "%";
     }
 
     oss << "{"
-        << "\"memory\":\"" << (meminfo.empty() ? "-" : meminfo) << "\","
-        << "\"disk\":\"" << (df.empty() ? "-" : df) << "\""
+        << "\"memory\":\"" << EscapeJson(meminfo) << "\","
+        << "\"disk\":\"" << EscapeJson(df) << "\""
         << "}";
 
     resources = oss.str();

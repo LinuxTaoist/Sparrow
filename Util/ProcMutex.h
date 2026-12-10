@@ -7,15 +7,7 @@
  *  @version    : 1.0
  *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
  *  @date       : 2025/03/02
- *
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2025/03/02 | 1.0.0.1   | Xiang.D        | Create file
- *  2025/08/17 | 1.0.0.2   | Xiang.D        | Use atomic variables for thread safety
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #ifndef __PROC_MUTEX_H__
 #define __PROC_MUTEX_H__
@@ -26,11 +18,11 @@
 #include <atomic>
 
 struct SharedData {
-    std::atomic<int> initialized; // 0=未初始化, 1=已初始化 (CAS 保证仅 init 一次)
-    std::atomic<int> refCnt;
-    std::atomic<int> waitCnt;
-    pthread_mutex_t dataMutex;  // Mutex for critical section protection
-    pthread_mutex_t waitMutex;  // Mutex for protecting the wait count
+    std::atomic<int> initialized; // 0=uninitialized, 1=initializing, 2=ready
+    std::atomic<int> refCnt;      // Number of processes currently holding the shared mutex
+    std::atomic<int> waitCnt;     // Number of waiting lock attempts
+    pthread_mutex_t dataMutex;    // Mutex for critical section protection
+    pthread_mutex_t waitMutex;    // Mutex for wait count protection
 };
 
 class ProcMutex {

@@ -16,13 +16,7 @@
  *
  *  Interface is identical to SprObserverWithMQueue, components can switch between them by only changing
  *  the base class name.
- *
- *  Change History:
- *  <Date>     | <Version> | <Author>       | <Description>
  *---------------------------------------------------------------------------------------------------------------------
- *  2026/08/18 | 1.0.0.1   | Xiang.D        | Create file
- *---------------------------------------------------------------------------------------------------------------------
- *
  */
 #ifndef __SPR_OBSERVER_WITH_MQUEUE_THREAD_H__
 #define __SPR_OBSERVER_WITH_MQUEUE_THREAD_H__
@@ -36,8 +30,7 @@
 #include "SprMsg.h"
 #include "SprObserverWithMQueue.h"
 
-class SprObserverWithMQueueThread : public SprObserverWithMQueue
-{
+class SprObserverWithMQueueThread : public SprObserverWithMQueue {
 public:
     /**
      * @brief  Construct / Destruct
@@ -47,7 +40,22 @@ public:
      * @param proxyType message proxy type
      */
     SprObserverWithMQueueThread(ModuleIDType id, const std::string& name, InternalDefs::EProxyType proxyType = InternalDefs::MEDIATOR_PROXY_MQUEUE);
-    virtual ~SprObserverWithMQueueThread();
+    ~SprObserverWithMQueueThread() override;
+
+    /**
+     * @brief  Initialize function for derived class called in Initialize
+     *
+     * @return 0 on success, or -1 if an error occurred
+     */
+    virtual int32_t InitFramework() override final;
+    virtual int32_t DeinitFramework() override final;
+
+    /**
+     * @brief  Get current pending message count in internal queue
+     *
+     * @return Current pending message count
+     */
+    uint32_t GetPendingMsgCount();
 
 protected:
     /**
