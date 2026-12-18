@@ -119,3 +119,10 @@ add_executable              (Bin15SprLog ${SRC_BIN_15_SPRLOG})
 set_target_properties       (Bin15SprLog PROPERTIES OUTPUT_NAME "15_sprlog")
 target_link_libraries       (Bin15SprLog c LibSprLog pthread rt)
 add_dependencies            (Bin15SprLog LibSprLog)
+
+## Bin 16_debug_signal_bus
+set(SRC_BIN_16_SIGNAL_BUS   16_DebugSignalBus.cc)
+add_executable              (Bin16SignalBus ${SRC_BIN_16_SIGNAL_BUS})
+set_target_properties       (Bin16SignalBus PROPERTIES OUTPUT_NAME "16_signalbus")
+target_link_libraries       (Bin16SignalBus c LibSignalBusAPI pthread)
+add_dependencies            (Bin16SignalBus LibSignalBusAPI)

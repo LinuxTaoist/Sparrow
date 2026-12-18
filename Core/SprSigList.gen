@@ -83,6 +83,13 @@ ENUM_OR_STRING(SIG_ID_POWER_PRE_STANDBY_RESPONSE_TIMEOUT),      \
 ENUM_OR_STRING(SIG_ID_POWER_ENTER_SLEEP_TIMER_EVENT),           \
 
 //-----------------------------------------------------------------------------
+// SIGNAL_BUS_MANAGER
+//-----------------------------------------------------------------------------
+ENUM_OR_STRING(SIG_ID_SIGNAL_BUS_CLEAR_ALL),                    \
+ENUM_OR_STRING(SIG_ID_SIGNAL_BUS_CLEAR_CHANNELS),               \
+ENUM_OR_STRING(SIG_ID_SIGNAL_BUS_CLEAR_KEYS),                   \
+
+//-----------------------------------------------------------------------------
 // STATUS_MONITOR_MANAGER
 //-----------------------------------------------------------------------------
 ENUM_OR_STRING(SIG_ID_MONITOR_STATUS_EVENT),                    \

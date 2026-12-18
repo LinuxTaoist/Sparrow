@@ -20,6 +20,7 @@ list(APPEND BASIC_MODULES TimeManagerSrv)
 list(APPEND BASIC_MODULES PowerManagerSrv)
 list(APPEND BASIC_MODULES PropertiesSrv)
 list(APPEND BASIC_MODULES ServiceManagerSrv)
+list(APPEND BASIC_MODULES SignalBusSrv)
 list(APPEND BASIC_MODULES SparrowSrv)
 list(APPEND BASIC_MODULES StatusMonitorSrv)
 

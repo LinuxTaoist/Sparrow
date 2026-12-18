@@ -1,0 +1,107 @@
+/**
+ *---------------------------------------------------------------------------------------------------------------------
+ *  @copyright Copyright (c) 2022  <dx_65535@163.com>.
+ *
+ *  @file       : SignalBusManager.h
+ *  @author     : Xiang.D (dx_65535@163.com)
+ *  @version    : 1.0
+ *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
+ *  @date       : 2026/12/12
+ *---------------------------------------------------------------------------------------------------------------------
+ */
+#ifndef __SIGNAL_BUS_MANAGER_H__
+#define __SIGNAL_BUS_MANAGER_H__
+
+#include <deque>
+#include <mutex>
+#include <string>
+#include <thread>
+#include <vector>
+#include <functional>
+#include <condition_variable>
+#include <stdint.h>
+#include "SprObserverWithMQueue.h"
+#include "SignalBusTable.h"
+#include "SignalPluginManager.h"
+
+using AEventCbType = std::function<void(uint32_t event, void* args, uint32_t size)>;
+
+class SignalBusManager : public SprObserverWithMQueue {
+public:
+    SignalBusManager();
+    ~SignalBusManager() override;
+
+    using KCPairType = std::pair<std::string, std::string>;
+
+    int32_t Init() override;
+    int32_t Deinit() override;
+    int32_t ProcessMsg(const SprMsg& msg) override;
+    int32_t SetSignalValue(const std::string& key,
+                           const std::vector<uint8_t>& value,
+                           const std::string& channel = "");
+    int32_t GetSignalValue(const std::string& key,
+                           std::vector<uint8_t>& value,
+                           const std::string& channel = "") const;
+    int32_t SubscribeSignals(const std::vector<std::string>& keys,
+                             uint64_t& subscriptionId,
+                             const std::vector<std::string>& channels = {},
+                             ESignalNotifyTrigger trigger = NOTIFY_TRIGGER_UPDATE,
+                             bool withSnapshot = false);
+    int32_t UnsubscribeSignals(uint64_t subscriptionId);
+    int32_t AddSubscribeSignal(uint64_t subscriptionId,
+                               const std::vector<KCPairType>& keyChannels,
+                               ESignalNotifyTrigger trigger = NOTIFY_TRIGGER_UPDATE,
+                               bool withSnapshot = false);
+    int32_t DelSubscribeSignal(uint64_t subscriptionId, const std::vector<KCPairType>& keyChannels);
+
+    void RegisterPostAEvent(AEventCbType cb);
+
+private:
+    struct SNotifyTask {
+        bool isChanged;
+        std::string key;
+        std::string channel;
+        std::vector<uint8_t> value;
+
+        SNotifyTask(bool changed, const std::string& k, const std::string& ch, const std::vector<uint8_t>& val)
+            : isChanged(changed), key(k), channel(ch), value(val) {}
+    };
+
+    void StartNotifyWorker();
+    void StopNotifyWorker();
+    void EnqueueNotifyTask(const std::string& key,
+                           const std::string& channel,
+                           const std::vector<uint8_t>& value,
+                           bool isChanged);
+
+    void PostAEvent(uint32_t event, void* args = nullptr, uint32_t size = 0);
+    void NotifySignalByRules(const std::vector<SNotifyTask>& tasks);
+
+    void MsgRespondClearAllRequest(const SprMsg& msg);
+    void MsgRespondClearChannelsRequest(const SprMsg& msg);
+    void MsgRespondClearKeysRequest(const SprMsg& msg);
+
+    /* 注册/注销所有调试函数 */
+    void RegisterDebugFuncs();
+    void UnregisterDebugFuncs();
+
+    /* 调试函数 */
+    void DebugDumpAllSignals(const std::vector<std::string>& args);
+    void DebugDumpSignalKeys(const std::vector<std::string>& args);
+    void DebugDumpAllRules(const std::vector<std::string>& args);
+    void DebugReloadPlugins(const std::vector<std::string>& args);
+
+private:
+    AEventCbType mPostAEventCallback;
+
+    SignalPluginManager mSignalPluginManager;
+    SignalBusTable mSignalTable;
+
+    bool mRun;
+    std::mutex mNotifyMutex;
+    std::condition_variable mNotifyCv;
+    std::deque<SNotifyTask> mNotifyQueue;
+    std::thread mNotifyThread;
+};
+
+#endif // __SIGNAL_BUS_MANAGER_H__

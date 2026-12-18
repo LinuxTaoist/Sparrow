@@ -36,11 +36,13 @@
  *  file_capacity_mb    = 10                # 单个日志文件最大容量，单位：MB
  *  flush_count         = 64                # 累积日志条数达到该值时刷新
  *  flush_interval_ms   = 1000              # 定时刷新间隔，单位：毫秒
+ *
  *  [output.15_sprlog]
  *  file_name = sprlog.log
  *  file_path = /tmp/sprlog/example
  *  level = debug
  *  output = file
+ *
  *  [output.SprLogExample]
  *  file_name = example.log
  *  file_name_format = BN_SI_MH_ST.FX

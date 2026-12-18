@@ -4,7 +4,6 @@ Release/
 Components/Business/
 
 3rdParty/curl/*
-!/3rdParty/curl/include
 !/3rdParty/curl/build.sh
 !/3rdParty/curl/curl-8.10.1.tar.gz
 

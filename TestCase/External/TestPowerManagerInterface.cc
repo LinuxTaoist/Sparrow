@@ -23,11 +23,6 @@
 #include "gtest/gtest.h"
 
 namespace {
-int64_t GetMonotonicMs() {
-    struct timespec ts = {};
-    clock_gettime(CLOCK_MONOTONIC, &ts);
-    return static_cast<int64_t>(ts.tv_sec) * 1000 + static_cast<int64_t>(ts.tv_nsec) / 1000000;
-}
 
 const size_t kCallbackCount = 4;
 const uint32_t kCallbackEventTimeoutMs = 5000;
@@ -35,6 +30,12 @@ const uint32_t kStandbyCallbackTimeoutMs = 15000;
 const uint32_t kSleepCallbackTimeoutMs = 6000;
 std::mutex gCallbackEventMutex;
 std::array<std::vector<int32_t>, kCallbackCount> gCallbackEvents;
+
+int64_t GetMonotonicMs() {
+    struct timespec ts = {};
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return static_cast<int64_t>(ts.tv_sec) * 1000 + static_cast<int64_t>(ts.tv_nsec) / 1000000;
+}
 
 void RecordCallbackEvent(size_t callbackIndex, int32_t eventID) {
     std::lock_guard<std::mutex> lock(gCallbackEventMutex);
@@ -92,7 +93,7 @@ void TestPowerCallbackC(int32_t eventID, void*, int32_t) {
 void TestPowerCallbackD(int32_t eventID, void*, int32_t) {
     RecordCallbackEvent(3, eventID);
 }
-}
+} // namespace
 
 class External_PowerManagerInterface : public ::testing::Test {
 protected:

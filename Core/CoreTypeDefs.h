@@ -18,6 +18,8 @@
 
 #include <map>
 #include <string>
+#include <vector>
+#include <functional>
 #include <stdint.h>
 
 // --------------------------------------------------------------------------------------------------------------------
@@ -29,7 +31,6 @@
 // - Common defines for Plugin
 // --------------------------------------------------------------------------------------------------------------------
 #define DEFAULT_PLUGIN_LIBRARY_FILE_PREFIX      "libplugin"
-#define DEFAULT_PLUGIN_LIBRARY_PATH             "/mnt/wsl/hdd1/gitee/Sparrow/Release/Lib"
 #define DEFAULT_PLUGIN_LIBRARY_ENTRY_FUNC       "PluginEntry"
 #define DEFAULT_PLUGIN_LIBRARY_EXIT_FUNC        "PluginExit"
 
@@ -84,6 +85,7 @@ enum EProxyType {
     ENUM_OR_STRING(MODULE_SYSTEM_TIMER),        \
     ENUM_OR_STRING(MODULE_POWERM),              \
     ENUM_OR_STRING(MODULE_STATUS_MONITOR),      \
+    ENUM_OR_STRING(MODULE_SIGNAL_BUS),          \
     ENUM_OR_STRING(MODULE_DEBUG),               \
     ENUM_OR_STRING(MODULE_DEBUG_WATCH),         \
     ENUM_OR_STRING(MODULE_GTEST_INTERNAL),      \
@@ -152,6 +154,23 @@ enum EConfigBinderCmd {
 enum EPowerMBinderCmd {
     POWERM_CMD_BEGIN = MODULE_POWERM << MODULE_ID_OFFSET | 1,
     POWER_BINDER_CMD_MACROS
+};
+
+//---------------------------------------------------------------------------------------------------------------------
+// - ESignalBusBinderCmd
+//---------------------------------------------------------------------------------------------------------------------
+#define SIGNAL_BUS_BINDER_CMD_MACROS \
+    ENUM_OR_STRING(SIGNALBUS_CMD_SET_VALUE),            \
+    ENUM_OR_STRING(SIGNALBUS_CMD_GET_VALUE),            \
+    ENUM_OR_STRING(SIGNALBUS_CMD_SUBSCRIBE_SIGNALS),    \
+    ENUM_OR_STRING(SIGNALBUS_CMD_UNSUBSCRIBE_SIGNALS),  \
+    ENUM_OR_STRING(SIGNALBUS_CMD_ADD_SUBSCRIBE_SIGNAL), \
+    ENUM_OR_STRING(SIGNALBUS_CMD_DEL_SUBSCRIBE_SIGNAL), \
+    ENUM_OR_STRING(SIGNALBUS_CMD_BUTT)
+
+enum ESignalBusBinderCmd {
+    SIGNALBUS_CMD_BEGIN = MODULE_SIGNAL_BUS << MODULE_ID_OFFSET | 1,
+    SIGNAL_BUS_BINDER_CMD_MACROS
 };
 
 //---------------------------------------------------------------------------------------------------------------------
@@ -340,6 +359,25 @@ typedef struct {
     char     event[LOG_RECORD_EVENT_MAX_LENGTH];
 } SLogRecordHeader;
 
+// --------------------------------------------------------------------------------------------------------------------
+// - SignalBusManager
+// --------------------------------------------------------------------------------------------------------------------
+#define SIGNAL_KEY_MAX_SIZE     256
+#define SIGNAL_VALUE_MAX_SIZE   (1024 * 1024)
+struct SSignalDetails {
+    std::string key;
+    std::vector<uint8_t> value;
+};
+
+using SignalWriter = std::function<void(const std::string& /*key*/,
+        const std::vector<uint8_t>& /*value*/, const std::string& /*channel*/)>;
+
+typedef void(*SignalPluginEntryFunc)(const SignalWriter&);
+typedef void(*SignalPluginExitFunc)();
+
+// --------------------------------------------------------------------------------------------------------------------
+// - StateTransition
+// --------------------------------------------------------------------------------------------------------------------
 template <class Lev1State, class Lev2State, class SignalType, class ClassName, class MsgType>
 struct StateTransition {
     Lev1State   lev1State;

@@ -25,7 +25,7 @@ add_executable              (BinTestExternal ${SRC_TEST_EXTERNAL_PATH})
 target_include_directories  (BinTestExternal PRIVATE ${PROJECT_PATH}/3rdParty/googletest/include)
 set_target_properties       (BinTestExternal PROPERTIES OUTPUT_NAME "test_external")
 target_link_libraries       (BinTestExternal c LibSprLog LibConfigAPI LibPropertyAPI LibPowerManagerAPI
-                                             LibStatusMonitorAPI gtest gtest_main pthread rt dl)
+                                             LibStatusMonitorAPI LibSignalBusAPI gtest gtest_main pthread rt dl)
 add_dependencies            (BinTestExternal LibSprLog LibConfigAPI LibPropertyAPI LibPowerManagerAPI
-                                             LibStatusMonitorAPI)
+                                             LibStatusMonitorAPI LibSignalBusAPI)
 add_test                    (NAME test_external COMMAND BinTestExternal)

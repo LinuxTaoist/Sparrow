@@ -21,6 +21,7 @@
 | [13_DebugCodecX.cc](13_DebugCodecX.cc) | CodecX 编解码示例，适合查看结构化数据处理。 |
 | [14_DebugHwHal.cc](14_DebugHwHal.cc) | 硬件抽象层示例，便于了解平台硬件接口。 |
 | [15_SprLog.cc](15_SprLog.cc) | 日志输出示例，演示 SprLog 的使用方式。 |
+| [16_DebugSignalBus.cc](16_DebugSignalBus.cc) | 信号总线示例，演示订阅、运行时增删 key、实时数据查看及读写信号值。 |
 
 ## 使用方式
 

@@ -1,0 +1,421 @@
+/**
+ *---------------------------------------------------------------------------------------------------------------------
+ *  @copyright Copyright (c) 2022  <dx_65535@163.com>.
+ *
+ *  @file       : SignalBusManager.cpp
+ *  @author     : Xiang.D (dx_65535@163.com)
+ *  @version    : 1.0
+ *  @brief      : Blog: https://mp.weixin.qq.com/s/eoCPWMGbIcZyxvJ3dMjQXQ
+ *  @date       : 2026/12/12
+ *---------------------------------------------------------------------------------------------------------------------
+ */
+#include <algorithm>
+#include <chrono>
+#include <cstring>
+#include "SprLog.h"
+#include "SprSigId.h"
+#include "SprDebugNode.h"
+#include "CoreTypeDefs.h"
+#include "GeneralUtils.h"
+#include "SignalBusManager.h"
+
+using namespace InternalDefs;
+
+#define LOG_TAG "SignalBusM"
+
+SignalBusManager::SignalBusManager()
+    : SprObserverWithMQueue(MODULE_SIGNAL_BUS, "SignalBus"),
+      mRun(false) {
+}
+
+SignalBusManager::~SignalBusManager() {
+    Deinitialize();
+}
+
+int32_t SignalBusManager::Init() {
+    RegisterDebugFuncs();
+    StartNotifyWorker();
+
+    int32_t ret = mSignalPluginManager.Init([this](const std::string& key,
+                                                   const std::vector<uint8_t>& value,
+                                                   const std::string& channel) {
+        SetSignalValue(key, value, channel);
+    });
+
+    SPR_LOGI("SignalBus framework initialized");
+    return ret;
+}
+
+int32_t SignalBusManager::Deinit() {
+    StopNotifyWorker();
+    UnregisterDebugFuncs();
+    mSignalPluginManager.Deinit();
+    SPR_LOGI("SignalBusManager deinitialized");
+    return 0;
+}
+
+int32_t SignalBusManager::ProcessMsg(const SprMsg& msg) {
+    switch (msg.GetMsgId()) {
+        case SIG_ID_SIGNAL_BUS_CLEAR_ALL:
+            MsgRespondClearAllRequest(msg);
+            break;
+        case SIG_ID_SIGNAL_BUS_CLEAR_CHANNELS:
+            MsgRespondClearChannelsRequest(msg);
+            break;
+        case SIG_ID_SIGNAL_BUS_CLEAR_KEYS:
+            MsgRespondClearKeysRequest(msg);
+            break;
+        default:
+            break;
+    }
+
+    return 0;
+}
+
+int32_t SignalBusManager::SetSignalValue(const std::string& key,
+                                         const std::vector<uint8_t>& value,
+                                         const std::string& channel) {
+    if (key.empty() ||
+        key.size() > SIGNAL_KEY_MAX_SIZE ||
+        value.size() > SIGNAL_VALUE_MAX_SIZE) {
+        SPR_LOGE("Invalid parameter! (channel = %s, key = %s, value size = %zu)", channel.c_str(), key.c_str(), value.size());
+        return -1;
+    }
+
+    bool isChanged = false;
+    int32_t ret = mSignalTable.SetSignal(key, value, isChanged, channel);
+    if (ret != 0) {
+        SPR_LOGE("Set {channel=%s key=%s size=%zu} fail!", channel.c_str(), key.c_str(), value.size());
+        return ret;
+    }
+
+    // SPR_LOGD("Update signal channel=%s key=%s size=%zu changed=%d",
+    //             channel.c_str(), key.c_str(), value.size(), (int32_t)isChanged);
+    EnqueueNotifyTask(key, channel, value, isChanged);
+    return 0;
+}
+
+int32_t SignalBusManager::GetSignalValue(const std::string& key,
+                                         std::vector<uint8_t>& value,
+                                         const std::string& channel) const {
+    if (key.empty() || key.size() > SIGNAL_KEY_MAX_SIZE) {
+        SPR_LOGE("Invalid get key! (channel = %s, key = %s)", channel.c_str(), key.c_str());
+        return -1;
+    }
+
+    return mSignalTable.GetSignal(key, value, channel);
+}
+
+int32_t SignalBusManager::SubscribeSignals(const std::vector<std::string>& keys,
+                                           uint64_t& subscriptionId,
+                                           const std::vector<std::string>& channels,
+                                           ESignalNotifyTrigger trigger,
+                                           bool withSnapshot) {
+
+    int32_t ret = mSignalTable.SubscribeSignals(keys, channels, trigger, withSnapshot, subscriptionId);
+    if (ret != 0) {
+        SPR_LOGE("Subscribe fail! ret=%d", ret);
+        return -1;
+    }
+
+    size_t count = 0;
+    if (!keys.empty() && !channels.empty()) {
+        count = keys.size() * channels.size();
+    } else if (!keys.empty()) {
+        count = keys.size();
+    } else {
+        count = channels.size();
+    }
+
+    SPR_LOGI("Subscribe success, subscriptionId=%llu count=%zu trigger=%d snapshot=%d",
+             static_cast<unsigned long long>(subscriptionId),
+             count,
+             static_cast<int32_t>(trigger),
+             static_cast<int32_t>(withSnapshot));
+    return 0;
+}
+
+int32_t SignalBusManager::UnsubscribeSignals(uint64_t subscriptionId) {
+    if (subscriptionId == 0) {
+        SPR_LOGE("Invalid subscription id: %llu", static_cast<unsigned long long>(subscriptionId));
+        return -1;
+    }
+
+    int32_t ret = mSignalTable.DelSubscriberRules(subscriptionId);
+    if (ret != 0) {
+        SPR_LOGE("Remove subscribe rules fail! id=%llu ret=%d", static_cast<unsigned long long>(subscriptionId), ret);
+        return -1;
+    }
+
+    SPR_LOGI("Unsubscribe success, id=%llu", static_cast<unsigned long long>(subscriptionId));
+    return 0;
+}
+
+int32_t SignalBusManager::AddSubscribeSignal(uint64_t subscriptionId,
+                                             const std::vector<KCPairType>& keyChannels,
+                                             ESignalNotifyTrigger trigger,
+                                             bool withSnapshot) {
+    size_t addedCount = 0;
+    int32_t ret = mSignalTable.AddSubscribeSignals(subscriptionId,
+                                                   keyChannels,
+                                                   trigger,
+                                                   withSnapshot,
+                                                   addedCount);
+    if (ret != 0) {
+        SPR_LOGE("Add subscribe signal fail! id=%llu ret=%d",
+                 static_cast<unsigned long long>(subscriptionId),
+                 ret);
+        return -1;
+    }
+
+    SPR_LOGI("Add subscribe signal success, id=%llu addCount=%zu trigger=%d snapshot=%d",
+             static_cast<unsigned long long>(subscriptionId),
+             addedCount,
+             static_cast<int32_t>(trigger),
+             static_cast<int32_t>(withSnapshot));
+    return 0;
+}
+
+int32_t SignalBusManager::DelSubscribeSignal(uint64_t subscriptionId,
+    const std::vector<KCPairType>& keyChannels) {
+    size_t removeCount = 0;
+    int32_t ret = mSignalTable.DelSubscribeSignals(subscriptionId, keyChannels, removeCount);
+    if (ret != 0) {
+        SPR_LOGE("Delete subscribe signals fail! id=%llu ret=%d",
+                 static_cast<unsigned long long>(subscriptionId),
+                 ret);
+        return -1;
+    }
+
+    SPR_LOGI("Delete subscribe signals success, id=%llu removeCount=%zu",
+             static_cast<unsigned long long>(subscriptionId),
+             removeCount);
+    return 0;
+}
+
+void SignalBusManager::RegisterPostAEvent(AEventCbType cb) {
+    mPostAEventCallback = cb;
+}
+
+void SignalBusManager::PostAEvent(uint32_t event, void* args, uint32_t size) {
+    if (!mPostAEventCallback) {
+        return;
+    }
+
+    mPostAEventCallback(event, args, size);
+}
+
+void SignalBusManager::StartNotifyWorker() {
+    std::lock_guard<std::mutex> notifyLock(mNotifyMutex);
+    if (mNotifyThread.joinable()) {
+        return;
+    }
+
+    mNotifyQueue.clear();
+    mRun = true;
+    mNotifyThread = std::thread([this]() {
+        const uint32_t notifyBatchIntervalMs = 100;
+        const size_t notifyBatchMaxCount = 50;
+        std::deque<SNotifyTask> localQueue;
+        std::vector<SNotifyTask> batchTasks;
+        batchTasks.reserve(notifyBatchMaxCount);
+        while (mRun || !localQueue.empty()) {
+            batchTasks.clear();
+            if (localQueue.empty()) {
+                std::unique_lock<std::mutex> notifyLock(mNotifyMutex);
+                mNotifyCv.wait(notifyLock, [this]() { return !mRun || !mNotifyQueue.empty(); });
+
+                if (!mRun && mNotifyQueue.empty()) {
+                    break;
+                }
+
+                if (mRun) {
+                    mNotifyCv.wait_for(notifyLock,
+                                       std::chrono::milliseconds(notifyBatchIntervalMs),
+                                       [this, notifyBatchMaxCount]() {
+                                           return !mRun || mNotifyQueue.size() >= notifyBatchMaxCount;
+                                       });
+                }
+
+                localQueue.swap(mNotifyQueue);
+            }
+
+            size_t dispatchCount = std::min(localQueue.size(), notifyBatchMaxCount);
+            for (size_t i = 0; i < dispatchCount; ++i) {
+                batchTasks.push_back(localQueue.front());
+                localQueue.pop_front();
+            }
+
+            NotifySignalByRules(batchTasks);
+        }
+    });
+}
+
+void SignalBusManager::StopNotifyWorker() {
+    {
+        std::lock_guard<std::mutex> notifyLock(mNotifyMutex);
+        mRun = false;
+    }
+    mNotifyCv.notify_all();
+    if (mNotifyThread.joinable()) {
+        mNotifyThread.join();
+    }
+
+    std::lock_guard<std::mutex> notifyLock(mNotifyMutex);
+    mNotifyQueue.clear();
+}
+
+void SignalBusManager::EnqueueNotifyTask(const std::string& key,
+                                         const std::string& channel,
+                                         const std::vector<uint8_t>& value,
+                                         bool isChanged) {
+    {
+        std::lock_guard<std::mutex> notifyLock(mNotifyMutex);
+        if (!mRun) {
+            return;
+        }
+
+        SNotifyTask task{isChanged, key, channel, value};
+        mNotifyQueue.push_back(task);
+    }
+
+    mNotifyCv.notify_one();
+}
+
+void SignalBusManager::NotifySignalByRules(const std::vector<SNotifyTask>& tasks) {
+    SBusPacket packet = {};
+    auto postPacket = [this, &packet]() {
+        if (packet.num == 0) {
+            return;
+        }
+
+        PostAEvent(SIGNAL_BUS_EVENT_NOTIFY, &packet, sizeof(SBusPacket));
+        packet.num = 0;
+    };
+
+    for (const SNotifyTask& task : tasks) {
+        std::vector<uint64_t> subscriberIds;
+        int32_t ret = mSignalTable.MatchNotifySubscribers(task.key,
+                                                          task.channel,
+                                                          task.isChanged,
+                                                          subscriberIds);
+        if (ret != 0) {
+            SPR_LOGE("Match rules fail! channel=%s key=%s ret=%d", task.channel.c_str(), task.key.c_str(), ret);
+            continue;
+        }
+
+        if (task.channel.size() > SBUS_CHANNEL_MAX_SIZE ||
+            task.key.size() > SBUS_KEY_MAX_SIZE         ||
+            task.value.size() > SBUS_VALUE_MAX_SIZE) {
+            SPR_LOGE("Notify data too large! channel=%zu key=%zu value=%zu",
+                      task.channel.size(), task.key.size(), task.value.size());
+            continue;
+        }
+
+        for (uint64_t subscriptionId : subscriberIds) {
+            if (packet.num >= SBUS_MAX_ITEMS) {
+                postPacket();
+            }
+
+            SBusDetail& item = packet.signal[packet.num];
+            item.subscriptionId = subscriptionId;
+            item.channelSize = static_cast<uint32_t>(task.channel.size());
+            item.keySize = static_cast<uint32_t>(task.key.size());
+            item.valueSize = static_cast<uint32_t>(task.value.size());
+
+            if (item.channelSize > 0) {
+                std::memcpy(item.channel, task.channel.data(), item.channelSize);
+            }
+            if (item.keySize > 0) {
+                std::memcpy(item.key, task.key.data(), item.keySize);
+            }
+            if (item.valueSize > 0) {
+                std::memcpy(item.value, task.value.data(), item.valueSize);
+            }
+
+            ++packet.num;
+        }
+    }
+
+    postPacket();
+}
+
+void SignalBusManager::MsgRespondClearAllRequest(const SprMsg& msg) {
+    int32_t ret = mSignalTable.ClearSignals();
+    if (ret != 0) {
+        SPR_LOGE("Clear all signal fail! ret=%d", ret);
+        return;
+    }
+
+    SPR_LOGI("Clear all signals success, from=%u", msg.GetFrom());
+}
+
+void SignalBusManager::MsgRespondClearChannelsRequest(const SprMsg& msg) {
+    std::vector<std::string> channels = GeneralUtils::Split(msg.GetString(), ' ');
+    channels.erase(std::remove(channels.begin(), channels.end(), ""), channels.end());
+    int32_t ret = mSignalTable.ClearSignalsByChannels(channels);
+    if (ret != 0) {
+        SPR_LOGE("Clear channels fail! ret=%d", ret);
+        return;
+    }
+
+    SPR_LOGI("Clear channel signals success, channels=%zu", channels.size());
+}
+
+void SignalBusManager::MsgRespondClearKeysRequest(const SprMsg& msg) {
+    std::vector<std::string> keys = GeneralUtils::Split(msg.GetString(), ' ');
+    keys.erase(std::remove(keys.begin(), keys.end(), ""), keys.end());
+    int32_t ret = mSignalTable.ClearSignalsByKeys(keys);
+    if (ret != 0) {
+        SPR_LOGE("Clear keys fail! ret=%d", ret);
+        return;
+    }
+
+    SPR_LOGI("Clear key signals success, keys=%zu", keys.size());
+}
+
+void SignalBusManager::RegisterDebugFuncs() {
+    SprDebugNode* p = SprDebugNode::GetInstance();
+    if (!p) {
+        SPR_LOGE("p is nullptr!");
+        return;
+    }
+
+    p->RegisterCmd(mModuleName, "DumpAllSignals",   "Dump all signals",     std::bind(&SignalBusManager::DebugDumpAllSignals, this, std::placeholders::_1));
+    p->RegisterCmd(mModuleName, "DumpSignalKeys",   "Dump signal keys",     std::bind(&SignalBusManager::DebugDumpSignalKeys, this, std::placeholders::_1));
+    p->RegisterCmd(mModuleName, "DumpAllRules",     "Dump all rules",       std::bind(&SignalBusManager::DebugDumpAllRules, this, std::placeholders::_1));
+    p->RegisterCmd(mModuleName, "ReloadPlugins",    "Reload all plugins",   std::bind(&SignalBusManager::DebugReloadPlugins, this, std::placeholders::_1));
+}
+
+void SignalBusManager::UnregisterDebugFuncs() {
+    SprDebugNode* p = SprDebugNode::GetInstance();
+    if (!p) {
+        SPR_LOGE("p is nullptr!");
+        return;
+    }
+
+    SPR_LOGD("Unregister %s all debug funcs", mModuleName.c_str());
+    p->UnregisterCmd(mModuleName);
+}
+
+void SignalBusManager::DebugDumpAllSignals(const std::vector<std::string>&) {
+    mSignalTable.DebugDumpAllSignals();
+}
+
+void SignalBusManager::DebugDumpSignalKeys(const std::vector<std::string>& args) {
+    mSignalTable.DebugDumpSignalKeys(args);
+}
+
+void SignalBusManager::DebugDumpAllRules(const std::vector<std::string>&) {
+    mSignalTable.DebugDumpAllRules();
+}
+
+void SignalBusManager::DebugReloadPlugins(const std::vector<std::string>& args) {
+    int32_t ret = mSignalPluginManager.ReloadAll();
+    if (ret != 0) {
+        SPR_LOGE("Reload plugins fail! ret=%d", ret);
+        return;
+    }
+
+    SPR_LOGI("Reload plugins success");
+}

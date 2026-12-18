@@ -13,6 +13,7 @@ include_directories         (${PROJECT_PATH}/UtilModules/IniParser)
 include_directories         (${PROJECT_PATH}/Components/Business/Common)
 include_directories         (${PROJECT_PATH}/Hardware/Common/inc)
 include_directories         (${PROJECT_PATH}/Components/Basics/LogManagerSrv)
+include_directories         (${PROJECT_PATH}/Components/Basics/SignalBusSrv)
 include_directories         (${PROJECT_PATH}/Components/Basics/TimeManagerSrv)
 include_directories         (${TEST_INTERNAL_PATH}/Components/Basics/TimeManagerSrv)
 
@@ -25,6 +26,7 @@ aux_source_directory        (${TEST_INTERNAL_PATH}/Util                         
 aux_source_directory        (${TEST_INTERNAL_PATH}/3rdAdapter                       SRC_TEST_INTERNAL_PATH)
 aux_source_directory        (${TEST_INTERNAL_PATH}/Components/Basics/TimeManagerSrv SRC_TEST_INTERNAL_PATH)
 aux_source_directory        (${TEST_INTERNAL_PATH}/Components/Basics/LogManagerSrv  SRC_TEST_INTERNAL_PATH)
+aux_source_directory        (${TEST_INTERNAL_PATH}/Components/Basics/SignalBusSrv   SRC_TEST_INTERNAL_PATH)
 aux_source_directory        (${TEST_INTERNAL_PATH}/UtilModules/CodecX               SRC_TEST_INTERNAL_PATH)
 aux_source_directory        (${TEST_INTERNAL_PATH}/UtilModules/EpollEventHandler    SRC_TEST_INTERNAL_PATH)
 aux_source_directory        (${TEST_INTERNAL_PATH}/UtilModules/Heartbeat            SRC_TEST_INTERNAL_PATH)
@@ -34,6 +36,7 @@ list(APPEND SRC_TEST_INTERNAL_PATH ${PROJECT_PATH}/Components/Basics/LogManagerS
 list(APPEND SRC_TEST_INTERNAL_PATH ${PROJECT_PATH}/Components/Basics/LogManagerSrv/LogFileName.cpp)
 list(APPEND SRC_TEST_INTERNAL_PATH ${PROJECT_PATH}/Components/Basics/LogManagerSrv/LogPacker.cpp)
 list(APPEND SRC_TEST_INTERNAL_PATH ${PROJECT_PATH}/Components/Basics/LogManagerSrv/LogSink.cpp)
+list(APPEND SRC_TEST_INTERNAL_PATH ${PROJECT_PATH}/Components/Basics/SignalBusSrv/SignalBusTable.cpp)
 list(APPEND SRC_TEST_INTERNAL_PATH ${PROJECT_PATH}/Components/Basics/TimeManagerSrv/NtpProtocol.cpp)
 list(APPEND SRC_TEST_INTERNAL_PATH ${PROJECT_PATH}/Components/Basics/TimeManagerSrv/SprTimer.cpp)
 

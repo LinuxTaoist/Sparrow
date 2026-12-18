@@ -36,6 +36,14 @@ set_target_properties       (LibConfigAPI PROPERTIES LINKER_LANGUAGE CXX)
 target_link_libraries       (LibConfigAPI stdc++ rt dl LibBinder LibSprCore)
 add_dependencies            (LibConfigAPI LibBinder LibSprCore)
 
+## Build libsignalbusapi.so
+set (SRC_SIGNAL_BUS_API_PATH ${PROJECT_PATH}/PublicAPIs/SignalBusInterface.cpp)
+add_library                 (LibSignalBusAPI SHARED ${SRC_SIGNAL_BUS_API_PATH})
+set_target_properties       (LibSignalBusAPI PROPERTIES OUTPUT_NAME "signalbusapi")
+set_target_properties       (LibSignalBusAPI PROPERTIES LINKER_LANGUAGE CXX)
+target_link_libraries       (LibSignalBusAPI stdc++ rt dl LibBinder LibSprCore)
+add_dependencies            (LibSignalBusAPI LibBinder LibSprCore)
+
 ## Build libsprmain.so
 set(SRC_SPR_MAIN_FILES      ${PROJECT_PATH}/Util/Backtrace.cpp
 							${PROJECT_PATH}/Util/GeneralUtils.cpp
