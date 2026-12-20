@@ -82,7 +82,8 @@ int32_t SignalBusHub::OnTransact(Parcel& data, Parcel& reply) {
     int32_t cmd = 0;
     NONZERO_CHECK_RET(data.ReadInt32(cmd));
 
-    int32_t ret = BINDER_STATUS_OK;
+    int32_t ret = 0;
+    int32_t status = BINDER_STATUS_OK;
     switch (cmd) {
         case SIGNALBUS_CMD_SET_VALUE: {
             std::string key;
@@ -212,10 +213,10 @@ int32_t SignalBusHub::OnTransact(Parcel& data, Parcel& reply) {
         }
         default: {
             SPR_LOGE("Unknown cmd: 0x%x", cmd);
-            ret = BINDER_STATUS_UNKNOWN_TRANSACTION;
+            status = BINDER_STATUS_UNKNOWN_TRANSACTION;
             break;
         }
     }
 
-    return ret;
+    return status;
 }

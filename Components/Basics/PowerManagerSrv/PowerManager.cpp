@@ -321,7 +321,6 @@ void PowerManager::NotifyAllWithStandby() {
 }
 
 void PowerManager::NotifyAllWithSleep() {
-    NotifyEvent(SIG_ID_SIGNAL_BUS_CLEAR_ALL);
     NotifyEvent(SIG_ID_POWER_SLEEP);
 }
 

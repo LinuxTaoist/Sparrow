@@ -58,13 +58,13 @@ int32_t SignalBusTable::GetSignal(const std::string& key,
     return 0;
 }
 
-int32_t SignalBusTable::ClearSignals() {
+int32_t SignalBusTable::ClearSignalAll() {
     std::lock_guard<std::mutex> lock(mSignalMutex);
     mSignalStore.clear();
     return 0;
 }
 
-int32_t SignalBusTable::ClearSignalsByChannels(const std::vector<std::string>& channels) {
+int32_t SignalBusTable::ClearSignalByChannel(const std::vector<std::string>& channels) {
     std::lock_guard<std::mutex> lock(mSignalMutex);
 
     for (const std::string& channel : channels) {
@@ -78,7 +78,7 @@ int32_t SignalBusTable::ClearSignalsByChannels(const std::vector<std::string>& c
     return 0;
 }
 
-int32_t SignalBusTable::ClearSignalsByKeys(const std::vector<std::string>& keys) {
+int32_t SignalBusTable::ClearSignalByKey(const std::vector<std::string>& keys) {
     std::lock_guard<std::mutex> lock(mSignalMutex);
 
     for (auto channelIt = mSignalStore.begin(); channelIt != mSignalStore.end();) {
@@ -125,12 +125,12 @@ int32_t SignalBusTable::SubscribeSignals(const std::vector<std::string>& keys,
     } else if (!keys.empty()) {
         ruleInputs.reserve(keys.size());
         for (const std::string& key : keys) {
-            ruleInputs.push_back({SUB_SCOPE_KEY_GLOBAL, key, ""});
+            ruleInputs.push_back({SUB_SCOPE_KEY_ONLY, key, ""});
         }
     } else {
         ruleInputs.reserve(channels.size());
         for (const std::string& channel : channels) {
-            ruleInputs.push_back({SUB_SCOPE_CHANNEL_ALL, "", channel});
+            ruleInputs.push_back({SUB_SCOPE_CHANNEL_ONLY, "", channel});
         }
     }
 
@@ -259,8 +259,8 @@ int32_t SignalBusTable::AddSubscribeRule(const SSubscribeRule& rule) {
         return -1;
     }
 
-    std::vector<std::string> keys;
-    int32_t ret = GetRuleIndexKeys(rule, keys);
+    std::string indexKey;
+    int32_t ret = GetRuleIndexKey(rule, indexKey);
     if (ret != 0) {
         return ret;
     }
@@ -272,9 +272,7 @@ int32_t SignalBusTable::AddSubscribeRule(const SSubscribeRule& rule) {
 
     mRuleTable[rule.ruleId] = rule;
     mRuleReverseIndex[rule.subscriberId].insert(rule.ruleId);
-    for (const std::string& key : keys) {
-        mRuleMatchIndex[key].insert(rule.ruleId);
-    }
+    mRuleMatchIndex[indexKey].insert(rule.ruleId);
 
     return 0;
 }
@@ -286,18 +284,14 @@ int32_t SignalBusTable::DelSubscribeRule(uint64_t ruleId) {
         return 0;
     }
 
-    std::vector<std::string> keys;
-    int32_t ret = GetRuleIndexKeys(ruleIt->second, keys);
+    std::string indexKey;
+    int32_t ret = GetRuleIndexKey(ruleIt->second, indexKey);
     if (ret != 0) {
         return ret;
     }
 
-    for (const std::string& key : keys) {
-        auto indexIt = mRuleMatchIndex.find(key);
-        if (indexIt == mRuleMatchIndex.end()) {
-            continue;
-        }
-
+    auto indexIt = mRuleMatchIndex.find(indexKey);
+    if (indexIt != mRuleMatchIndex.end()) {
         indexIt->second.erase(ruleId);
         if (indexIt->second.empty()) {
             mRuleMatchIndex.erase(indexIt);
@@ -358,9 +352,9 @@ int32_t SignalBusTable::MatchNotifySubscribers(const std::string& key,
     };
 
     std::lock_guard<std::mutex> lock(mRuleMutex);
-    insertRuleIds(BuildChannelAllKey(channel));
-    insertRuleIds(BuildChannelKey(channel, key));
-    insertRuleIds(BuildKeyGlobalKey(key));
+    insertRuleIds(BuildIndexKeyByChannel(channel));
+    insertRuleIds(BuildIndexKeyByChannelKey(channel, key));
+    insertRuleIds(BuildIndexKeyByKey(key));
 
     std::set<uint64_t> subscriberIdSet;
     for (uint64_t ruleId : ruleIdSet) {
@@ -391,7 +385,7 @@ bool SignalBusTable::CheckRuleValid(const SSubscribeRule& rule) const {
         return false;
     }
 
-    if (rule.scopeType == SUB_SCOPE_CHANNEL_ALL) {
+    if (rule.scopeType == SUB_SCOPE_CHANNEL_ONLY) {
         return true;
     }
 
@@ -399,7 +393,7 @@ bool SignalBusTable::CheckRuleValid(const SSubscribeRule& rule) const {
         return !rule.key.empty();
     }
 
-    if (rule.scopeType == SUB_SCOPE_KEY_GLOBAL) {
+    if (rule.scopeType == SUB_SCOPE_KEY_ONLY) {
         return !rule.key.empty();
     }
 
@@ -410,14 +404,14 @@ int32_t SignalBusTable::ParseRuleInput(const std::string& key,
                                        const std::string& channel,
                                        SRuleInput& input) const {
     if (!key.empty() && channel.empty()) {
-        input.scopeType = SUB_SCOPE_KEY_GLOBAL;
+        input.scopeType = SUB_SCOPE_KEY_ONLY;
         input.key = key;
         input.channel.clear();
         return 0;
     }
 
     if (key.empty() && !channel.empty()) {
-        input.scopeType = SUB_SCOPE_CHANNEL_ALL;
+        input.scopeType = SUB_SCOPE_CHANNEL_ONLY;
         input.key.clear();
         input.channel = channel;
         return 0;
@@ -464,7 +458,7 @@ bool SignalBusTable::IsRuleMatchedByDeleteItem(const SSubscribeRule& rule,
     }
 
     if (!key.empty() && channel.empty()) {
-        if ((rule.scopeType == SUB_SCOPE_KEY_GLOBAL && rule.key == key) ||
+        if ((rule.scopeType == SUB_SCOPE_KEY_ONLY && rule.key == key) ||
             (rule.scopeType == SUB_SCOPE_CHANNEL_KEY && rule.key == key)) {
             return true;
         }
@@ -472,7 +466,7 @@ bool SignalBusTable::IsRuleMatchedByDeleteItem(const SSubscribeRule& rule,
     }
 
     if (key.empty() && !channel.empty()) {
-        if ((rule.scopeType == SUB_SCOPE_CHANNEL_ALL && rule.channel == channel) ||
+        if ((rule.scopeType == SUB_SCOPE_CHANNEL_ONLY && rule.channel == channel) ||
             (rule.scopeType == SUB_SCOPE_CHANNEL_KEY && rule.channel == channel)) {
             return true;
         }
@@ -482,17 +476,17 @@ bool SignalBusTable::IsRuleMatchedByDeleteItem(const SSubscribeRule& rule,
     return rule.scopeType == SUB_SCOPE_CHANNEL_KEY && rule.key == key && rule.channel == channel;
 }
 
-int32_t SignalBusTable::GetRuleIndexKeys(const SSubscribeRule& rule, std::vector<std::string>& keys) const {
-    keys.clear();
+int32_t SignalBusTable::GetRuleIndexKey(const SSubscribeRule& rule, std::string& indexKey) const {
+    indexKey.clear();
     switch (rule.scopeType) {
-        case SUB_SCOPE_CHANNEL_ALL:
-            keys.push_back(BuildChannelAllKey(rule.channel));
+        case SUB_SCOPE_CHANNEL_ONLY:
+            indexKey = BuildIndexKeyByChannel(rule.channel);
             break;
         case SUB_SCOPE_CHANNEL_KEY:
-            keys.push_back(BuildChannelKey(rule.channel, rule.key));
+            indexKey = BuildIndexKeyByChannelKey(rule.channel, rule.key);
             break;
-        case SUB_SCOPE_KEY_GLOBAL:
-            keys.push_back(BuildKeyGlobalKey(rule.key));
+        case SUB_SCOPE_KEY_ONLY:
+            indexKey = BuildIndexKeyByKey(rule.key);
             break;
         default:
             return -1;
@@ -501,20 +495,20 @@ int32_t SignalBusTable::GetRuleIndexKeys(const SSubscribeRule& rule, std::vector
     return 0;
 }
 
-std::string SignalBusTable::BuildChannelAllKey(const std::string& channel) const {
+std::string SignalBusTable::BuildIndexKeyByChannel(const std::string& channel) const {
     return std::string("CH:") + channel;
 }
 
-std::string SignalBusTable::BuildChannelKey(const std::string& channel, const std::string& key) const {
+std::string SignalBusTable::BuildIndexKeyByChannelKey(const std::string& channel, const std::string& key) const {
     return std::string("CK:") + channel + "|" + key;
 }
 
-std::string SignalBusTable::BuildKeyGlobalKey(const std::string& key) const {
+std::string SignalBusTable::BuildIndexKeyByKey(const std::string& key) const {
     return std::string("KG:") + key;
 }
 
 
-void SignalBusTable::DebugDumpAllSignals() const {
+void SignalBusTable::DebugDumpSignalAll() const {
     std::vector<SSignalValue> signals;
     {
         std::lock_guard<std::mutex> lock(mSignalMutex);
@@ -588,7 +582,7 @@ void SignalBusTable::DebugDumpSignalKeys(const std::vector<std::string>& args) c
 
 void SignalBusTable::DebugDumpAllRules() const {
     static const std::vector<std::string> scopeName = {
-        "CHANNEL_ALL", "CHANNEL_KEY", "KEY_GLOBAL", "UNKNOWN"
+        "KEY_ONLY", "CHANNEL_ONLY", "CHANNEL_KEY", "UNKNOWN"
     };
 
     static const std::vector<std::string> triggerName = {
@@ -612,7 +606,7 @@ void SignalBusTable::DebugDumpAllRules() const {
         const SSubscribeRule& rule = rules[idx];
 
         std::string scopeText = scopeName[
-            (rule.scopeType >= SUB_SCOPE_CHANNEL_ALL && rule.scopeType < SUB_SCOPE_BUTT)
+            (rule.scopeType >= SUB_SCOPE_KEY_ONLY && rule.scopeType < SUB_SCOPE_BUTT)
             ? (int32_t)rule.scopeType : (int32_t)scopeName.size() - 1
         ];
 
@@ -621,7 +615,7 @@ void SignalBusTable::DebugDumpAllRules() const {
             ? (int32_t)rule.triggerType : (int32_t)triggerName.size() - 1
         ];
 
-        std::string channelText  = rule.channel.empty() ? "*" : rule.channel;
+        std::string channelText  = rule.channel.empty() ? "-" : rule.channel;
         std::string keyText      = rule.key.empty()     ? "*" : rule.key;
         std::string snapshotText = rule.withSnapshot ? "YES" : "NO";
 

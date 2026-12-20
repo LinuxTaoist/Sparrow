@@ -330,17 +330,21 @@ void IBinderInterfaceImpl::Run() {
 }
 
 void IBinderInterfaceImpl::ProcessData(std::vector<uint8_t>& buffer) {
-    uint32_t position = 0;
-    while (position < buffer.size() && mRunning.load()) {
+    while (!buffer.empty() && mRunning.load()) {
         Parcel parcel;
         uint32_t consumed = 0;
-        uint32_t remaining = static_cast<uint32_t>(buffer.size() - position);
-        int32_t ret = parcel.Decode(buffer.data() + position, remaining, consumed);
+        int32_t ret = parcel.Decode(buffer, consumed);
         if (ret == BINDER_STATUS_TIMEOUT) {
             break;
         }
-
-        position += consumed;
+        if (consumed == 0) {
+            if (ret < 0) {
+                BLOGE("decode message failed, ret=%d, consumed=%u\n", ret, consumed);
+            }
+            break;
+        }
+        buffer.erase(buffer.begin(),
+                 buffer.begin() + static_cast<std::vector<uint8_t>::difference_type>(consumed));
         if (ret < 0) {
             BLOGE("decode message failed, ret=%d, consumed=%u\n", ret, consumed);
             continue;
@@ -371,7 +375,6 @@ void IBinderInterfaceImpl::ProcessData(std::vector<uint8_t>& buffer) {
             mEventChanged.notify_one();
         }
     }
-    buffer.erase(buffer.begin(), buffer.begin() + static_cast<std::vector<uint8_t>::difference_type>(position));
 }
 
 void IBinderInterfaceImpl::DispatchEvents() {

@@ -25,9 +25,9 @@
 class SignalBusTable {
 public:
     enum ESubscribeScope {
-        SUB_SCOPE_CHANNEL_ALL = 0,
+        SUB_SCOPE_KEY_ONLY = 0,
+        SUB_SCOPE_CHANNEL_ONLY,
         SUB_SCOPE_CHANNEL_KEY,
-        SUB_SCOPE_KEY_GLOBAL,
         SUB_SCOPE_BUTT
     };
 
@@ -47,7 +47,7 @@ public:
         SSubscribeRule()
             : ruleId(0),
               subscriberId(0),
-              scopeType(SUB_SCOPE_CHANNEL_ALL),
+              scopeType(SUB_SCOPE_CHANNEL_ONLY),
               triggerType(NOTIFY_TRIGGER_UPDATE),
               withSnapshot(false) {
         }
@@ -92,9 +92,9 @@ public:
                       std::vector<uint8_t>& value,
                       const std::string& channel = "") const;
 
-    int32_t ClearSignals();
-    int32_t ClearSignalsByChannels(const std::vector<std::string>& channels);
-    int32_t ClearSignalsByKeys(const std::vector<std::string>& keys);
+    int32_t ClearSignalAll();
+    int32_t ClearSignalByChannel(const std::vector<std::string>& channels);
+    int32_t ClearSignalByKey(const std::vector<std::string>& keys);
 
     int32_t SubscribeSignals(const std::vector<std::string>& keys,
                             const std::vector<std::string>& channels,
@@ -118,7 +118,7 @@ public:
                                    bool isChanged,
                                    std::vector<uint64_t>& subscriberIds) const;
 
-    void DebugDumpAllSignals() const;
+    void DebugDumpSignalAll() const;
     void DebugDumpSignalKeys(const std::vector<std::string>& args) const;
     void DebugDumpAllRules() const;
 
@@ -145,12 +145,12 @@ private:
     uint64_t GenerateRuleId();
     int32_t AddSubscribeRule(const SSubscribeRule& rule);
     int32_t DelSubscribeRule(uint64_t ruleId);
-    int32_t GetRuleIndexKeys(const SSubscribeRule& rule, std::vector<std::string>& keys) const;
+    int32_t GetRuleIndexKey(const SSubscribeRule& rule, std::string& indexKey) const;
     int32_t ParseRuleInput(const std::string& key, const std::string& channel, SRuleInput& input) const;
 
-    std::string BuildChannelAllKey(const std::string& channel) const;
-    std::string BuildChannelKey(const std::string& channel, const std::string& key) const;
-    std::string BuildKeyGlobalKey(const std::string& key) const;
+    std::string BuildIndexKeyByChannel(const std::string& channel) const;
+    std::string BuildIndexKeyByChannelKey(const std::string& channel, const std::string& key) const;
+    std::string BuildIndexKeyByKey(const std::string& key) const;
 
 private:
     mutable std::mutex mSignalMutex;

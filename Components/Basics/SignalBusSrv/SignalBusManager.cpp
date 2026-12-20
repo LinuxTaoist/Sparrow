@@ -56,14 +56,20 @@ int32_t SignalBusManager::Deinit() {
 
 int32_t SignalBusManager::ProcessMsg(const SprMsg& msg) {
     switch (msg.GetMsgId()) {
-        case SIG_ID_SIGNAL_BUS_CLEAR_ALL:
-            MsgRespondClearAllRequest(msg);
+        case SIG_ID_POWER_STARTUP:
+            MsgRespondPowerStartup(msg);
             break;
-        case SIG_ID_SIGNAL_BUS_CLEAR_CHANNELS:
-            MsgRespondClearChannelsRequest(msg);
+        case SIG_ID_POWER_STANDBY:
+            MsgRespondPowerStandby(msg);
             break;
-        case SIG_ID_SIGNAL_BUS_CLEAR_KEYS:
-            MsgRespondClearKeysRequest(msg);
+        case SIG_ID_SIGBUS_CLEAR_SIGNAL_ALL:
+            MsgRespondClearSignalAll(msg);
+            break;
+        case SIG_ID_SIGBUS_CLEAR_SIGNAL_BY_CHANNEL:
+            MsgRespondClearSignalByChannel(msg);
+            break;
+        case SIG_ID_SIGBUS_CLEAR_SIGNAL_BY_KEY:
+            MsgRespondClearSignalByKey(msg);
             break;
         default:
             break;
@@ -340,8 +346,16 @@ void SignalBusManager::NotifySignalByRules(const std::vector<SNotifyTask>& tasks
     postPacket();
 }
 
-void SignalBusManager::MsgRespondClearAllRequest(const SprMsg& msg) {
-    int32_t ret = mSignalTable.ClearSignals();
+void SignalBusManager::MsgRespondPowerStartup(const SprMsg& msg) {
+    SPR_LOGI("Received power startup");
+}
+
+void SignalBusManager::MsgRespondPowerStandby(const SprMsg& msg) {
+    SPR_LOGI("Received power standby");
+}
+
+void SignalBusManager::MsgRespondClearSignalAll(const SprMsg& msg) {
+    int32_t ret = mSignalTable.ClearSignalAll();
     if (ret != 0) {
         SPR_LOGE("Clear all signal fail! ret=%d", ret);
         return;
@@ -350,10 +364,10 @@ void SignalBusManager::MsgRespondClearAllRequest(const SprMsg& msg) {
     SPR_LOGI("Clear all signals success, from=%u", msg.GetFrom());
 }
 
-void SignalBusManager::MsgRespondClearChannelsRequest(const SprMsg& msg) {
+void SignalBusManager::MsgRespondClearSignalByChannel(const SprMsg& msg) {
     std::vector<std::string> channels = GeneralUtils::Split(msg.GetString(), ' ');
     channels.erase(std::remove(channels.begin(), channels.end(), ""), channels.end());
-    int32_t ret = mSignalTable.ClearSignalsByChannels(channels);
+    int32_t ret = mSignalTable.ClearSignalByChannel(channels);
     if (ret != 0) {
         SPR_LOGE("Clear channels fail! ret=%d", ret);
         return;
@@ -362,10 +376,10 @@ void SignalBusManager::MsgRespondClearChannelsRequest(const SprMsg& msg) {
     SPR_LOGI("Clear channel signals success, channels=%zu", channels.size());
 }
 
-void SignalBusManager::MsgRespondClearKeysRequest(const SprMsg& msg) {
+void SignalBusManager::MsgRespondClearSignalByKey(const SprMsg& msg) {
     std::vector<std::string> keys = GeneralUtils::Split(msg.GetString(), ' ');
     keys.erase(std::remove(keys.begin(), keys.end(), ""), keys.end());
-    int32_t ret = mSignalTable.ClearSignalsByKeys(keys);
+    int32_t ret = mSignalTable.ClearSignalByKey(keys);
     if (ret != 0) {
         SPR_LOGE("Clear keys fail! ret=%d", ret);
         return;
@@ -381,7 +395,7 @@ void SignalBusManager::RegisterDebugFuncs() {
         return;
     }
 
-    p->RegisterCmd(mModuleName, "DumpAllSignals",   "Dump all signals",     std::bind(&SignalBusManager::DebugDumpAllSignals, this, std::placeholders::_1));
+    p->RegisterCmd(mModuleName, "DumpAllSignals",   "Dump all signals",     std::bind(&SignalBusManager::DebugDumpSignalAll, this, std::placeholders::_1));
     p->RegisterCmd(mModuleName, "DumpSignalKeys",   "Dump signal keys",     std::bind(&SignalBusManager::DebugDumpSignalKeys, this, std::placeholders::_1));
     p->RegisterCmd(mModuleName, "DumpAllRules",     "Dump all rules",       std::bind(&SignalBusManager::DebugDumpAllRules, this, std::placeholders::_1));
     p->RegisterCmd(mModuleName, "ReloadPlugins",    "Reload all plugins",   std::bind(&SignalBusManager::DebugReloadPlugins, this, std::placeholders::_1));
@@ -398,8 +412,8 @@ void SignalBusManager::UnregisterDebugFuncs() {
     p->UnregisterCmd(mModuleName);
 }
 
-void SignalBusManager::DebugDumpAllSignals(const std::vector<std::string>&) {
-    mSignalTable.DebugDumpAllSignals();
+void SignalBusManager::DebugDumpSignalAll(const std::vector<std::string>&) {
+    mSignalTable.DebugDumpSignalAll();
 }
 
 void SignalBusManager::DebugDumpSignalKeys(const std::vector<std::string>& args) {

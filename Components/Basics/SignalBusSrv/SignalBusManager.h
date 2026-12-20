@@ -77,16 +77,18 @@ private:
     void PostAEvent(uint32_t event, void* args = nullptr, uint32_t size = 0);
     void NotifySignalByRules(const std::vector<SNotifyTask>& tasks);
 
-    void MsgRespondClearAllRequest(const SprMsg& msg);
-    void MsgRespondClearChannelsRequest(const SprMsg& msg);
-    void MsgRespondClearKeysRequest(const SprMsg& msg);
+    void MsgRespondPowerStartup(const SprMsg& msg);
+    void MsgRespondPowerStandby(const SprMsg& msg);
+    void MsgRespondClearSignalAll(const SprMsg& msg);
+    void MsgRespondClearSignalByChannel(const SprMsg& msg);
+    void MsgRespondClearSignalByKey(const SprMsg& msg);
 
     /* 注册/注销所有调试函数 */
     void RegisterDebugFuncs();
     void UnregisterDebugFuncs();
 
     /* 调试函数 */
-    void DebugDumpAllSignals(const std::vector<std::string>& args);
+    void DebugDumpSignalAll(const std::vector<std::string>& args);
     void DebugDumpSignalKeys(const std::vector<std::string>& args);
     void DebugDumpAllRules(const std::vector<std::string>& args);
     void DebugReloadPlugins(const std::vector<std::string>& args);

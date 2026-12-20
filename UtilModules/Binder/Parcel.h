@@ -58,12 +58,16 @@ public:
     int32_t ReadBytes(std::vector<uint8_t>& value);
     int32_t ReadData(void* data, uint32_t& size, uint32_t capacity);
 
+    int32_t Encode(std::vector<uint8_t>& bytes) const;
+    int32_t Decode(const std::vector<uint8_t>& bytes, uint32_t& consumed);
+
 private:
     friend class BinderInterface;
     friend class IBinderInterfaceImpl;
 
     enum class ValueType : uint8_t {
-        BOOL = 1,
+        INVALID = 0,
+        BOOL,
         INT8,
         UINT8,
         INT16,
@@ -80,18 +84,23 @@ private:
     };
 
     struct Value {
-        ValueType type;
+        ValueType type = ValueType::INVALID;
         std::vector<uint8_t> data;
     };
 
-    template<typename T>
-    int32_t WriteInteger(ValueType type, T value);
+    struct ValueView {
+        const uint8_t* data = nullptr;
+        uint32_t size = 0;
+    };
 
     template<typename T>
-    int32_t ReadInteger(ValueType type, T& value);
+    int32_t WriteScalar(ValueType type, T value);
+
+    template<typename T>
+    int32_t ReadScalar(ValueType type, T& value);
 
     int32_t WriteValue(ValueType type, const void* data, uint32_t size);
-    int32_t ReadValue(ValueType type, const std::vector<uint8_t>*& data) const;
+    int32_t ReadValue(ValueType type, ValueView& view);
 
     void SetMessageType(ParcelMessageType type);
     ParcelMessageType GetMessageType() const;
@@ -100,16 +109,13 @@ private:
     int32_t GetStatus() const;
     uint64_t GetTransactionId() const;
 
-    int32_t Encode(std::vector<uint8_t>& bytes) const;
-    int32_t Decode(const std::vector<uint8_t>& bytes);
-    int32_t Decode(const uint8_t* bytes, uint32_t size, uint32_t& consumed);
     int32_t DecodeFrame(const uint8_t* bytes, uint32_t frameSize);
 
 private:
-    uint32_t           mReadPosition;
-    ParcelMessageType  mMessageType;
-    uint64_t           mTransactionId;
-    int32_t            mStatus;
+    int32_t mStatus;
+    uint32_t mReadPosition;
+    uint64_t mTransactionId;
+    ParcelMessageType mMessageType;
     std::vector<Value> mValues;
 };
 

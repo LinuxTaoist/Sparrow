@@ -85,9 +85,9 @@ ENUM_OR_STRING(SIG_ID_POWER_ENTER_SLEEP_TIMER_EVENT),           \
 //-----------------------------------------------------------------------------
 // SIGNAL_BUS_MANAGER
 //-----------------------------------------------------------------------------
-ENUM_OR_STRING(SIG_ID_SIGNAL_BUS_CLEAR_ALL),                    \
-ENUM_OR_STRING(SIG_ID_SIGNAL_BUS_CLEAR_CHANNELS),               \
-ENUM_OR_STRING(SIG_ID_SIGNAL_BUS_CLEAR_KEYS),                   \
+ENUM_OR_STRING(SIG_ID_SIGBUS_CLEAR_SIGNAL_ALL),                 \
+ENUM_OR_STRING(SIG_ID_SIGBUS_CLEAR_SIGNAL_BY_CHANNEL),          \
+ENUM_OR_STRING(SIG_ID_SIGBUS_CLEAR_SIGNAL_BY_KEY),              \
 
 //-----------------------------------------------------------------------------
 // STATUS_MONITOR_MANAGER

@@ -30,16 +30,21 @@ int32_t BinderInterface::AddService(const std::string& name) {
 
     std::string path = std::string(BINDER_USOCKET_ROOT_PATH) + name + BINDER_USOCKET_FILE_SUFFIX;
     return mImpl->AddService(path, [this](int32_t fd, std::vector<uint8_t>& buffer) {
-        uint32_t position = 0;
-        while (position < buffer.size()) {
+        while (!buffer.empty()) {
             Parcel parcel;
             uint32_t consumed = 0;
-            uint32_t remaining = static_cast<uint32_t>(buffer.size() - position);
-            int32_t ret = parcel.Decode(buffer.data() + position, remaining, consumed);
+            int32_t ret = parcel.Decode(buffer, consumed);
             if (ret == BINDER_STATUS_TIMEOUT) {
                 break;
             }
-            position += consumed;
+            if (consumed == 0) {
+                if (ret < 0) {
+                    BLOGE("decode request failed, ret=%d, consumed=%u\n", ret, consumed);
+                }
+                break;
+            }
+            buffer.erase(buffer.begin(),
+                         buffer.begin() + static_cast<std::vector<uint8_t>::difference_type>(consumed));
             if (ret < 0 || parcel.GetMessageType() != PMSG_REQUEST) {
                 if (ret < 0) {
                     BLOGE("decode request failed, ret=%d, consumed=%u\n", ret, consumed);
@@ -52,9 +57,9 @@ int32_t BinderInterface::AddService(const std::string& name) {
             if (transactionId == 0) {
                 continue;
             }
+            std::vector<uint8_t> replyData;
             reply.SetMessageType(PMSG_REPLY);
             reply.SetTransaction(transactionId, ret);
-            std::vector<uint8_t> replyData;
             ret = reply.Encode(replyData);
             if (ret < 0) {
                 BLOGE("encode reply failed, ret=%d, fallback to status only\n", ret);
@@ -70,7 +75,6 @@ int32_t BinderInterface::AddService(const std::string& name) {
                 BLOGE("encode fallback reply failed, ret=%d\n", ret);
             }
         }
-        buffer.erase(buffer.begin(), buffer.begin() + static_cast<std::vector<uint8_t>::difference_type>(position));
     });
 }
 

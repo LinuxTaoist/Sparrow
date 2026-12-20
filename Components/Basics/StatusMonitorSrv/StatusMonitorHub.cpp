@@ -76,10 +76,14 @@ void StatusMonitorHub::RegisterBinderLog() {
 }
 
 int32_t StatusMonitorHub::OnTransact(Parcel& data, Parcel& reply) {
+    int32_t ret = 0;
     int32_t cmd = 0;
-    NONZERO_CHECK_RET(data.ReadInt32(cmd));
+    int32_t status = data.ReadInt32(cmd);
+    if (status != BINDER_STATUS_OK) {
+        SPR_LOGE("Read cmd failed!\n");
+        return status;
+    }
 
-    int32_t ret = BINDER_STATUS_OK;
     switch (cmd) {
         case STATUSMON_CMD_GET_ALL_EVENTS: {
             std::vector<StatusEvent> events;
@@ -98,7 +102,6 @@ int32_t StatusMonitorHub::OnTransact(Parcel& data, Parcel& reply) {
             int32_t moduleID = 0;
             int32_t level = ERR_EVENT_LEVEL_UNKNOWN;
             int32_t errCode = ERR_GENERAL_SUCCESS;
-            ret = 0;
 
             if (data.ReadInt32(moduleID) != 0 ||
                 data.ReadInt32(level) != 0 ||
@@ -122,10 +125,10 @@ int32_t StatusMonitorHub::OnTransact(Parcel& data, Parcel& reply) {
         }
         default: {
             SPR_LOGE("Unknown cmd: 0x%x\n", cmd);
-            ret = BINDER_STATUS_UNKNOWN_TRANSACTION;
+            status = BINDER_STATUS_UNKNOWN_TRANSACTION;
             break;
         }
     }
 
-    return ret;
+    return status;
 }
