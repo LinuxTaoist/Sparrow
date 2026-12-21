@@ -23,9 +23,9 @@ using namespace InternalDefs;
 
 #define LOG_TAG "SigPluginM"
 
-#define DEFAULT_SIGPLUGIN_LIBRARY_FILE_PREFIX "libsigplug"
-#define SIGNAL_PLUGIN_ENTRY_FUNC "SignalPluginEntry"
-#define SIGNAL_PLUGIN_EXIT_FUNC  "SignalPluginExit"
+#define DEFAULT_SIGPLUGIN_LIBRARY_FILE_PREFIX "libplugin_vcl_sig"
+#define PLUGIN_VCL_SIGNAL_ENTRY_FUNC "PluginVclSignalEntry"
+#define PLUGIN_VCL_SIGNAL_EXIT_FUNC  "PluginVclSignalExit"
 
 SignalPluginManager::SignalPluginManager()
     : mHotPlugEnable(true) {
@@ -133,9 +133,9 @@ void SignalPluginManager::LoadPlugin(const std::string& fileName) {
         return;
     }
 
-    auto pEntry = (SignalPluginEntryFunc)dlsym(pDlHandler, SIGNAL_PLUGIN_ENTRY_FUNC);
+    auto pEntry = (PluginVclSignalEntryFunc)dlsym(pDlHandler, PLUGIN_VCL_SIGNAL_ENTRY_FUNC);
     if (!pEntry) {
-        SPR_LOGE("Find %s fail in %s! (%s)\n", SIGNAL_PLUGIN_ENTRY_FUNC, path.c_str(), dlerror());
+        SPR_LOGE("Find %s fail in %s! (%s)\n", PLUGIN_VCL_SIGNAL_ENTRY_FUNC, path.c_str(), dlerror());
         dlclose(pDlHandler);
         return;
     }
@@ -146,7 +146,7 @@ void SignalPluginManager::LoadPlugin(const std::string& fileName) {
         return;
     }
 
-    pEntry(mSignalWriter);
+    pEntry(mSignalWriter, mPluginModules);
 
     mPluginHandles[fileName] = pDlHandler;
     SPR_LOGD("Load plugin %s success!\n", path.c_str());
@@ -169,15 +169,15 @@ void SignalPluginManager::UnloadPlugin(const std::string& fileName) {
         return;
     }
 
-    auto pExit = (SignalPluginExitFunc)dlsym(pDlHandler, SIGNAL_PLUGIN_EXIT_FUNC);
+    auto pExit = (PluginVclSignalExitFunc)dlsym(pDlHandler, PLUGIN_VCL_SIGNAL_EXIT_FUNC);
     if (!pExit) {
-        SPR_LOGE("Find %s fail in %s! (%s)\n", SIGNAL_PLUGIN_EXIT_FUNC, fileName.c_str(), dlerror());
+        SPR_LOGE("Find %s fail in %s! (%s)\n", PLUGIN_VCL_SIGNAL_EXIT_FUNC, fileName.c_str(), dlerror());
         dlclose(pDlHandler);
         mPluginHandles.erase(it);
         return;
     }
 
-    pExit();
+    pExit(mPluginModules);
     dlclose(pDlHandler);
     mPluginHandles.erase(it);
 }

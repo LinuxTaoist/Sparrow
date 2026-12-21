@@ -29,6 +29,10 @@ using namespace InternalDefs;
 #define DEFAULT_HOT_PLUG_ENABLE false
 #define OWNER_PLUGINMGR         "PluginManager"
 
+#define PLUGIN_BUSINESS_FILE_PREFIX     "libplugin_biz_"
+#define PLUGIN_BUSINESS_ENTRY_FUNC      "PluginBusinessEntry"
+#define PLUGIN_BUSINESS_EXIT_FUNC       "PluginBusinessExit"
+
 PluginManager::PluginManager() : mHotPlugEnable(DEFAULT_HOT_PLUG_ENABLE) {
 }
 
@@ -109,7 +113,7 @@ std::string PluginManager::GetDefaultLibraryPath() {
 }
 
 void PluginManager::LoadPlugin(const std::string& path) {
-    if (strncmp(path.c_str(), DEFAULT_PLUGIN_LIBRARY_FILE_PREFIX, strlen(DEFAULT_PLUGIN_LIBRARY_FILE_PREFIX)) != 0) {
+    if (strncmp(path.c_str(), PLUGIN_BUSINESS_FILE_PREFIX, strlen(PLUGIN_BUSINESS_FILE_PREFIX)) != 0) {
         return;
     }
 
@@ -124,9 +128,9 @@ void PluginManager::LoadPlugin(const std::string& path) {
         return;
     }
 
-    auto pEntry = (PluginEntryFunc)dlsym(pDlHandler, DEFAULT_PLUGIN_LIBRARY_ENTRY_FUNC);
+    auto pEntry = (PluginBusinessEntryFunc)dlsym(pDlHandler, PLUGIN_BUSINESS_ENTRY_FUNC);
     if (!pEntry) {
-        SPR_LOGE("Find %s fail in %s! (%s)\n", DEFAULT_PLUGIN_LIBRARY_ENTRY_FUNC, path.c_str(), dlerror());
+        SPR_LOGE("Find %s fail in %s! (%s)\n", PLUGIN_BUSINESS_ENTRY_FUNC, path.c_str(), dlerror());
         dlclose(pDlHandler);
         return;
     }
@@ -137,7 +141,7 @@ void PluginManager::LoadPlugin(const std::string& path) {
 }
 
 void PluginManager::UnloadPlugin(const std::string& path) {
-    if (strncmp(path.c_str(), DEFAULT_PLUGIN_LIBRARY_FILE_PREFIX, strlen(DEFAULT_PLUGIN_LIBRARY_FILE_PREFIX)) != 0) {
+    if (strncmp(path.c_str(), PLUGIN_BUSINESS_FILE_PREFIX, strlen(PLUGIN_BUSINESS_FILE_PREFIX)) != 0) {
         return;
     }
 
@@ -152,9 +156,9 @@ void PluginManager::UnloadPlugin(const std::string& path) {
         return;
     }
 
-    auto pExit = (PluginExitFunc)dlsym(pDlHandler, DEFAULT_PLUGIN_LIBRARY_EXIT_FUNC);
+    auto pExit = (PluginBusinessExitFunc)dlsym(pDlHandler, PLUGIN_BUSINESS_EXIT_FUNC);
     if (!pExit) {
-        SPR_LOGE("Find %s fail in %s! (%s)\n", DEFAULT_PLUGIN_LIBRARY_EXIT_FUNC, path.c_str(), dlerror());
+        SPR_LOGE("Find %s fail in %s! (%s)\n", PLUGIN_BUSINESS_EXIT_FUNC, path.c_str(), dlerror());
         dlclose(pDlHandler);
         return;
     }

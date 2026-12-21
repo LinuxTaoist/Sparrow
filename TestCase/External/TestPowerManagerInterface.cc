@@ -3,7 +3,7 @@
  *  @copyright Copyright (c) 2026  <dx_65535@163.com>.
  *
  *  @file       : TestPowerManagerInterface.cc
- *  @author     : Sparrow Team
+ *  @author     : Xiang.D (dx_65535@163.com)
  *  @version    : 1.0
  *  @brief      : External tests for PowerManagerInterface.
  *  @date       : 2026/12/07

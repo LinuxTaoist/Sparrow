@@ -3,7 +3,7 @@
  *  @copyright Copyright (c) 2026  <dx_65535@163.com>.
  *
  *  @file       : TestSignalBusInterface.cc
- *  @author     : Sparrow Team
+ *  @author     : Xiang.D (dx_65535@163.com)
  *  @version    : 1.0
  *  @brief      : External tests for SignalBusInterface.
  *  @date       : 2026/12/14
@@ -316,6 +316,81 @@ TEST_F(External_SignalBusInterface, SetGetRoundTrip) {
     out.clear();
     ASSERT_EQ(mApi->GetSignalValue(key, out), 0);
     EXPECT_EQ(out, value2);
+}
+
+TEST_F(External_SignalBusInterface, SetGetTypedValues) {
+    const std::string channel = "typed_roundtrip_channel";
+    const std::string text = std::string("signal\0value", 12);
+    std::string textOut;
+    ASSERT_EQ(mApi->SetSignalValue("typed_string", text, channel), 0);
+    ASSERT_EQ(mApi->GetSignalValue("typed_string", textOut, channel), 0);
+    EXPECT_EQ(textOut, text);
+
+    const bool boolValue = true;
+    bool boolOut = false;
+    ASSERT_EQ(mApi->SetSignalValue("typed_bool", boolValue, channel), 0);
+    ASSERT_EQ(mApi->GetSignalValue("typed_bool", boolOut, channel), 0);
+    EXPECT_EQ(boolOut, boolValue);
+
+    const int8_t int8Value = -8;
+    int8_t int8Out = 0;
+    ASSERT_EQ(mApi->SetSignalValue("typed_int8", int8Value, channel), 0);
+    ASSERT_EQ(mApi->GetSignalValue("typed_int8", int8Out, channel), 0);
+    EXPECT_EQ(int8Out, int8Value);
+
+    const uint8_t uint8Value = 248;
+    uint8_t uint8Out = 0;
+    ASSERT_EQ(mApi->SetSignalValue("typed_uint8", uint8Value, channel), 0);
+    ASSERT_EQ(mApi->GetSignalValue("typed_uint8", uint8Out, channel), 0);
+    EXPECT_EQ(uint8Out, uint8Value);
+
+    const int16_t int16Value = -16000;
+    int16_t int16Out = 0;
+    ASSERT_EQ(mApi->SetSignalValue("typed_int16", int16Value, channel), 0);
+    ASSERT_EQ(mApi->GetSignalValue("typed_int16", int16Out, channel), 0);
+    EXPECT_EQ(int16Out, int16Value);
+
+    const uint16_t uint16Value = 65000;
+    uint16_t uint16Out = 0;
+    ASSERT_EQ(mApi->SetSignalValue("typed_uint16", uint16Value, channel), 0);
+    ASSERT_EQ(mApi->GetSignalValue("typed_uint16", uint16Out, channel), 0);
+    EXPECT_EQ(uint16Out, uint16Value);
+
+    const int32_t int32Value = -32000000;
+    int32_t int32Out = 0;
+    ASSERT_EQ(mApi->SetSignalValue("typed_int32", int32Value, channel), 0);
+    ASSERT_EQ(mApi->GetSignalValue("typed_int32", int32Out, channel), 0);
+    EXPECT_EQ(int32Out, int32Value);
+
+    const uint32_t uint32Value = 4200000000U;
+    uint32_t uint32Out = 0;
+    ASSERT_EQ(mApi->SetSignalValue("typed_uint32", uint32Value, channel), 0);
+    ASSERT_EQ(mApi->GetSignalValue("typed_uint32", uint32Out, channel), 0);
+    EXPECT_EQ(uint32Out, uint32Value);
+
+    const int64_t int64Value = -64000000000LL;
+    int64_t int64Out = 0;
+    ASSERT_EQ(mApi->SetSignalValue("typed_int64", int64Value, channel), 0);
+    ASSERT_EQ(mApi->GetSignalValue("typed_int64", int64Out, channel), 0);
+    EXPECT_EQ(int64Out, int64Value);
+
+    const uint64_t uint64Value = 18446744073709551600ULL;
+    uint64_t uint64Out = 0;
+    ASSERT_EQ(mApi->SetSignalValue("typed_uint64", uint64Value, channel), 0);
+    ASSERT_EQ(mApi->GetSignalValue("typed_uint64", uint64Out, channel), 0);
+    EXPECT_EQ(uint64Out, uint64Value);
+
+    const float floatValue = -123.5f;
+    float floatOut = 0.0f;
+    ASSERT_EQ(mApi->SetSignalValue("typed_float", floatValue, channel), 0);
+    ASSERT_EQ(mApi->GetSignalValue("typed_float", floatOut, channel), 0);
+    EXPECT_EQ(floatOut, floatValue);
+
+    const double doubleValue = 1234567.875;
+    double doubleOut = 0.0;
+    ASSERT_EQ(mApi->SetSignalValue("typed_double", doubleValue, channel), 0);
+    ASSERT_EQ(mApi->GetSignalValue("typed_double", doubleOut, channel), 0);
+    EXPECT_EQ(doubleOut, doubleValue);
 }
 
 // 用例说明：同一 key 在默认及不同 channel 中的值相互独立。

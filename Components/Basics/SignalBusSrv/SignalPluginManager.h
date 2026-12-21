@@ -45,6 +45,7 @@ private:
     std::shared_ptr<PFile> mpFile;
     std::map<std::string, void*> mPluginHandles;
     InternalDefs::SignalWriter mSignalWriter;
+    std::map<int, SprObserver*> mPluginModules;
 };
 
 #endif // __SIGNAL_PLUGIN_MANAGER_H__

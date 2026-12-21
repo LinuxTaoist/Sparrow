@@ -13,7 +13,7 @@ SparrowSrv 是 Sparrow 的业务插件宿主进程 `sparrowsrv`，负责运行�
 需要通过动态库加载业务组件时使用。业务插件可以依赖已启动的消息、时间、属性、配置和电源等基础服务，因此宿主进程安排在这些服务之后启动。
 
 ## 3. 怎么用
-业务插件提供 `PluginEntry` 和 `PluginExit` 入口，由 `PluginManager` 负责加载与卸载。宿主扫描运行目录对应的 `Lib` 目录，加载名称以 `libplugin` 开头的库。
+业务插件提供 `PluginBusinessEntry` 和 `PluginBusinessExit` 入口，由 `PluginManager` 负责加载与卸载。宿主扫描运行目录对应的 `Lib` 目录，加载名称以 `libplugin_biz_` 开头的库。
 
 全局消息定时器与系统校时由 [TimeManagerSrv](TimeManagerSrv.md) 提供，业务模块通过公共消息接口使用这些能力，不直接调用宿主的初始化逻辑。
 

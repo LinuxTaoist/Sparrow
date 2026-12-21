@@ -88,6 +88,7 @@ private:
     void UnregisterDebugFuncs();
 
     /* 调试函数 */
+    void DebugRealTimePrint(const std::vector<std::string>& args);
     void DebugDumpSignalAll(const std::vector<std::string>& args);
     void DebugDumpSignalKeys(const std::vector<std::string>& args);
     void DebugDumpAllRules(const std::vector<std::string>& args);
@@ -96,6 +97,7 @@ private:
 private:
     AEventCbType mPostAEventCallback;
 
+    bool mDebugPrint;
     SignalPluginManager mSignalPluginManager;
     SignalBusTable mSignalTable;
 

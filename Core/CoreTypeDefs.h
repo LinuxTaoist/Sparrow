@@ -30,14 +30,10 @@
 // --------------------------------------------------------------------------------------------------------------------
 // - Common defines for Plugin
 // --------------------------------------------------------------------------------------------------------------------
-#define DEFAULT_PLUGIN_LIBRARY_FILE_PREFIX      "libplugin"
-#define DEFAULT_PLUGIN_LIBRARY_ENTRY_FUNC       "PluginEntry"
-#define DEFAULT_PLUGIN_LIBRARY_EXIT_FUNC        "PluginExit"
-
 class SprObserver;  // forward declaration
 class SprContext;   // forward declaration
-typedef void(*PluginEntryFunc) (std::map<int32_t, SprObserver*>& modules, SprContext& ctx);
-typedef void(*PluginExitFunc) (std::map<int32_t, SprObserver*>& modules, SprContext& ctx);
+typedef void(*PluginBusinessEntryFunc) (std::map<int32_t, SprObserver*>& modules, SprContext& ctx);
+typedef void(*PluginBusinessExitFunc) (std::map<int32_t, SprObserver*>& modules, SprContext& ctx);
 
 // --------------------------------------------------------------------------------------------------------------------
 // - Common macros for core commponents
@@ -370,10 +366,11 @@ struct SSignalDetails {
 };
 
 using SignalWriter = std::function<void(const std::string& /*key*/,
-        const std::vector<uint8_t>& /*value*/, const std::string& /*channel*/)>;
+                                        const std::vector<uint8_t>& /*value*/,
+                                        const std::string& /*channel*/)>;
 
-typedef void(*SignalPluginEntryFunc)(const SignalWriter&);
-typedef void(*SignalPluginExitFunc)();
+typedef void(*PluginVclSignalEntryFunc)(const SignalWriter&, std::map<int, SprObserver*>&);
+typedef void(*PluginVclSignalExitFunc)(std::map<int, SprObserver*>&);
 
 // --------------------------------------------------------------------------------------------------------------------
 // - StateTransition

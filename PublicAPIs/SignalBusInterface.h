@@ -45,6 +45,18 @@ public:
      * @return 0 if success, -1 if failed.
      */
     int SetSignalValue(const std::string& key, const std::vector<uint8_t>& value, const std::string& channel = "");
+    int SetSignalValue(const std::string& key, const std::string& value, const std::string& channel = "");
+    int SetSignalValue(const std::string& key, bool value, const std::string& channel = "");
+    int SetSignalValue(const std::string& key, int8_t value, const std::string& channel = "");
+    int SetSignalValue(const std::string& key, uint8_t value, const std::string& channel = "");
+    int SetSignalValue(const std::string& key, int16_t value, const std::string& channel = "");
+    int SetSignalValue(const std::string& key, uint16_t value, const std::string& channel = "");
+    int SetSignalValue(const std::string& key, int32_t value, const std::string& channel = "");
+    int SetSignalValue(const std::string& key, uint32_t value, const std::string& channel = "");
+    int SetSignalValue(const std::string& key, int64_t value, const std::string& channel = "");
+    int SetSignalValue(const std::string& key, uint64_t value, const std::string& channel = "");
+    int SetSignalValue(const std::string& key, float value, const std::string& channel = "");
+    int SetSignalValue(const std::string& key, double value, const std::string& channel = "");
 
     /**
      * @brief Get signal value.
@@ -55,6 +67,18 @@ public:
      * @return 0 if success, -1 if failed.
      */
     int GetSignalValue(const std::string& key, std::vector<uint8_t>& value, const std::string& channel = "");
+    int GetSignalValue(const std::string& key, std::string& value, const std::string& channel = "");
+    int GetSignalValue(const std::string& key, bool& value, const std::string& channel = "");
+    int GetSignalValue(const std::string& key, int8_t& value, const std::string& channel = "");
+    int GetSignalValue(const std::string& key, uint8_t& value, const std::string& channel = "");
+    int GetSignalValue(const std::string& key, int16_t& value, const std::string& channel = "");
+    int GetSignalValue(const std::string& key, uint16_t& value, const std::string& channel = "");
+    int GetSignalValue(const std::string& key, int32_t& value, const std::string& channel = "");
+    int GetSignalValue(const std::string& key, uint32_t& value, const std::string& channel = "");
+    int GetSignalValue(const std::string& key, int64_t& value, const std::string& channel = "");
+    int GetSignalValue(const std::string& key, uint64_t& value, const std::string& channel = "");
+    int GetSignalValue(const std::string& key, float& value, const std::string& channel = "");
+    int GetSignalValue(const std::string& key, double& value, const std::string& channel = "");
 
     /**
      * @brief Subscribe signal notify in batch.

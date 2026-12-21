@@ -17,6 +17,7 @@
 #include "SprDebugNode.h"
 #include "CoreTypeDefs.h"
 #include "GeneralUtils.h"
+#include "GeneralConversions.h"
 #include "SignalBusManager.h"
 
 using namespace InternalDefs;
@@ -25,6 +26,7 @@ using namespace InternalDefs;
 
 SignalBusManager::SignalBusManager()
     : SprObserverWithMQueue(MODULE_SIGNAL_BUS, "SignalBus"),
+      mDebugPrint(false),
       mRun(false) {
 }
 
@@ -89,14 +91,19 @@ int32_t SignalBusManager::SetSignalValue(const std::string& key,
     }
 
     bool isChanged = false;
+    std::string hexStrng = GeneralConversions::ToHexString(value);
     int32_t ret = mSignalTable.SetSignal(key, value, isChanged, channel);
     if (ret != 0) {
-        SPR_LOGE("Set {channel=%s key=%s size=%zu} fail!", channel.c_str(), key.c_str(), value.size());
+        SPR_LOGE("[SigBus][Set] [CH:%-12.12s] [Key:%-32.32s] [LEN:%4zu] [VAL:%-20.20s%3s] SetSignal fail!",
+            channel.c_str(), key.c_str(), value.size(), hexStrng.c_str(), hexStrng.size() > 20 ? "..." : "");
         return ret;
     }
 
-    // SPR_LOGD("Update signal channel=%s key=%s size=%zu changed=%d",
-    //             channel.c_str(), key.c_str(), value.size(), (int32_t)isChanged);
+    if (mDebugPrint) {
+        SPR_LOGD("[SigBus][Set] [CH:%-12.12s] [Key:%-32.32s] [LEN:%4zu] [VAL:%-20.20s%3s] [%c]", channel.c_str(),
+            key.c_str(), value.size(), hexStrng.c_str(), hexStrng.size() > 20 ? "..." : "", isChanged ? '+' : '=');
+    }
+
     EnqueueNotifyTask(key, channel, value, isChanged);
     return 0;
 }
@@ -395,6 +402,7 @@ void SignalBusManager::RegisterDebugFuncs() {
         return;
     }
 
+    p->RegisterCmd(mModuleName, "DebugPrint",       "Debug print signals",  std::bind(&SignalBusManager::DebugRealTimePrint, this, std::placeholders::_1));
     p->RegisterCmd(mModuleName, "DumpAllSignals",   "Dump all signals",     std::bind(&SignalBusManager::DebugDumpSignalAll, this, std::placeholders::_1));
     p->RegisterCmd(mModuleName, "DumpSignalKeys",   "Dump signal keys",     std::bind(&SignalBusManager::DebugDumpSignalKeys, this, std::placeholders::_1));
     p->RegisterCmd(mModuleName, "DumpAllRules",     "Dump all rules",       std::bind(&SignalBusManager::DebugDumpAllRules, this, std::placeholders::_1));
@@ -410,6 +418,11 @@ void SignalBusManager::UnregisterDebugFuncs() {
 
     SPR_LOGD("Unregister %s all debug funcs", mModuleName.c_str());
     p->UnregisterCmd(mModuleName);
+}
+
+void SignalBusManager::DebugRealTimePrint(const std::vector<std::string>& args) {
+    mDebugPrint = !mDebugPrint;
+    SPR_LOGI("Debug print signals %s", mDebugPrint ? "enabled" : "disabled");
 }
 
 void SignalBusManager::DebugDumpSignalAll(const std::vector<std::string>&) {

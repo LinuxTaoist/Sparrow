@@ -15,6 +15,8 @@
 #include <memory>
 #include <vector>
 #include <cstring>
+#include <limits>
+#include <type_traits>
 #include <unistd.h>
 #include "SignalBusInterface.h"
 #include "CommonMacros.h"
@@ -35,6 +37,49 @@ static std::atomic<bool> gObjAlive(true);
 static std::mutex gEventMutex;
 static std::map<uint64_t, SignalBusCallbackType> gSubscriptionCallbacks;
 static std::shared_ptr<IBinderInterface> pIBinder = nullptr;
+
+template <typename T>
+void EncodeSignalInteger(T value, std::vector<uint8_t>& bytes) {
+    using Unsigned = typename std::make_unsigned<T>::type;
+    Unsigned encoded = static_cast<Unsigned>(value);
+    bytes.resize(sizeof(T));
+    for (size_t i = 0; i < sizeof(T); ++i) {
+        const size_t shift = (sizeof(T) - i - 1) * 8;
+        bytes[i] = static_cast<uint8_t>((encoded >> shift) & 0xFF);
+    }
+}
+
+template <typename T>
+bool DecodeSignalInteger(const std::vector<uint8_t>& bytes, T& value) {
+    if (bytes.size() != sizeof(T)) {
+        return false;
+    }
+
+    using Unsigned = typename std::make_unsigned<T>::type;
+    Unsigned decoded = 0;
+    for (uint8_t byte : bytes) {
+        decoded = static_cast<Unsigned>((decoded << 8) | byte);
+    }
+    value = static_cast<T>(decoded);
+    return true;
+}
+
+template <typename T>
+int SetIntegerSignal(SignalBusInterface* api, const std::string& key, T value, const std::string& channel) {
+    std::vector<uint8_t> bytes;
+    EncodeSignalInteger(value, bytes);
+    return api->SetSignalValue(key, bytes, channel);
+}
+
+template <typename T>
+int GetIntegerSignal(SignalBusInterface* api, const std::string& key, T& value, const std::string& channel) {
+    std::vector<uint8_t> bytes;
+    int ret = api->GetSignalValue(key, bytes, channel);
+    if (ret != 0) {
+        return ret;
+    }
+    return DecodeSignalInteger(bytes, value) ? 0 : -1;
+}
 
 static void SignalBusDeathCallback() {
     SPR_LOGE("SignalBus service died!\n");
@@ -236,6 +281,66 @@ int SignalBusInterface::SetSignalValue(const std::string& key,
     return ret;
 }
 
+int SignalBusInterface::SetSignalValue(const std::string& key,
+                                       const std::string& value,
+                                       const std::string& channel) {
+    std::vector<uint8_t> bytes(value.begin(), value.end());
+    return SetSignalValue(key, bytes, channel);
+}
+
+int SignalBusInterface::SetSignalValue(const std::string& key, bool value, const std::string& channel) {
+    std::vector<uint8_t> bytes(1, value ? 1 : 0);
+    return SetSignalValue(key, bytes, channel);
+}
+
+int SignalBusInterface::SetSignalValue(const std::string& key, int8_t value, const std::string& channel) {
+    return SetIntegerSignal(this, key, value, channel);
+}
+
+int SignalBusInterface::SetSignalValue(const std::string& key, uint8_t value, const std::string& channel) {
+    return SetIntegerSignal(this, key, value, channel);
+}
+
+int SignalBusInterface::SetSignalValue(const std::string& key, int16_t value, const std::string& channel) {
+    return SetIntegerSignal(this, key, value, channel);
+}
+
+int SignalBusInterface::SetSignalValue(const std::string& key, uint16_t value, const std::string& channel) {
+    return SetIntegerSignal(this, key, value, channel);
+}
+
+int SignalBusInterface::SetSignalValue(const std::string& key, int32_t value, const std::string& channel) {
+    return SetIntegerSignal(this, key, value, channel);
+}
+
+int SignalBusInterface::SetSignalValue(const std::string& key, uint32_t value, const std::string& channel) {
+    return SetIntegerSignal(this, key, value, channel);
+}
+
+int SignalBusInterface::SetSignalValue(const std::string& key, int64_t value, const std::string& channel) {
+    return SetIntegerSignal(this, key, value, channel);
+}
+
+int SignalBusInterface::SetSignalValue(const std::string& key, uint64_t value, const std::string& channel) {
+    return SetIntegerSignal(this, key, value, channel);
+}
+
+int SignalBusInterface::SetSignalValue(const std::string& key, float value, const std::string& channel) {
+    static_assert(sizeof(float) == sizeof(uint32_t), "float must be 32-bit");
+    static_assert(std::numeric_limits<float>::is_iec559, "float must use IEEE 754 representation");
+    uint32_t encoded = 0;
+    std::memcpy(&encoded, &value, sizeof(value));
+    return SetSignalValue(key, encoded, channel);
+}
+
+int SignalBusInterface::SetSignalValue(const std::string& key, double value, const std::string& channel) {
+    static_assert(sizeof(double) == sizeof(uint64_t), "double must be 64-bit");
+    static_assert(std::numeric_limits<double>::is_iec559, "double must use IEEE 754 representation");
+    uint64_t encoded = 0;
+    std::memcpy(&encoded, &value, sizeof(value));
+    return SetSignalValue(key, encoded, channel);
+}
+
 int SignalBusInterface::GetSignalValue(const std::string& key,
                                        std::vector<uint8_t>& value,
                                        const std::string& channel) {
@@ -257,6 +362,89 @@ int SignalBusInterface::GetSignalValue(const std::string& key,
         NONZERO_CHECK_RET(rspParcel.ReadBytes(value));
     }
 
+    return ret;
+}
+
+int SignalBusInterface::GetSignalValue(const std::string& key,
+                                       std::string& value,
+                                       const std::string& channel) {
+    std::vector<uint8_t> bytes;
+    int ret = GetSignalValue(key, bytes, channel);
+    if (ret != 0) {
+        return ret;
+    }
+    if (bytes.empty()) {
+        value.clear();
+    } else {
+        value.assign(reinterpret_cast<const char*>(bytes.data()), bytes.size());
+    }
+    return 0;
+}
+
+int SignalBusInterface::GetSignalValue(const std::string& key, bool& value, const std::string& channel) {
+    std::vector<uint8_t> bytes;
+    int ret = GetSignalValue(key, bytes, channel);
+    if (ret != 0) {
+        return ret;
+    }
+    if (bytes.size() != 1) {
+        return -1;
+    }
+    value = bytes[0] != 0;
+    return 0;
+}
+
+int SignalBusInterface::GetSignalValue(const std::string& key, int8_t& value, const std::string& channel) {
+    return GetIntegerSignal(this, key, value, channel);
+}
+
+int SignalBusInterface::GetSignalValue(const std::string& key, uint8_t& value, const std::string& channel) {
+    return GetIntegerSignal(this, key, value, channel);
+}
+
+int SignalBusInterface::GetSignalValue(const std::string& key, int16_t& value, const std::string& channel) {
+    return GetIntegerSignal(this, key, value, channel);
+}
+
+int SignalBusInterface::GetSignalValue(const std::string& key, uint16_t& value, const std::string& channel) {
+    return GetIntegerSignal(this, key, value, channel);
+}
+
+int SignalBusInterface::GetSignalValue(const std::string& key, int32_t& value, const std::string& channel) {
+    return GetIntegerSignal(this, key, value, channel);
+}
+
+int SignalBusInterface::GetSignalValue(const std::string& key, uint32_t& value, const std::string& channel) {
+    return GetIntegerSignal(this, key, value, channel);
+}
+
+int SignalBusInterface::GetSignalValue(const std::string& key, int64_t& value, const std::string& channel) {
+    return GetIntegerSignal(this, key, value, channel);
+}
+
+int SignalBusInterface::GetSignalValue(const std::string& key, uint64_t& value, const std::string& channel) {
+    return GetIntegerSignal(this, key, value, channel);
+}
+
+int SignalBusInterface::GetSignalValue(const std::string& key, float& value, const std::string& channel) {
+    static_assert(sizeof(float) == sizeof(uint32_t), "float must be 32-bit");
+    static_assert(std::numeric_limits<float>::is_iec559, "float must use IEEE 754 representation");
+    uint32_t encoded = 0;
+    int ret = GetSignalValue(key, encoded, channel);
+    if (ret == 0) {
+        std::memcpy(&value, &encoded, sizeof(value));
+    }
+    return ret;
+}
+
+int SignalBusInterface::GetSignalValue(const std::string& key, double& value, const std::string& channel) {
+    static_assert(sizeof(double) == sizeof(uint64_t), "double must be 64-bit");
+    static_assert(std::numeric_limits<double>::is_iec559, "double must use IEEE 754 representation");
+    uint64_t encoded = 0;
+    int ret = GetSignalValue(key, encoded, channel);
+    if (ret == 0) {
+        std::memcpy(&value, &encoded, sizeof(value));
+    }
     return ret;
 }
 
