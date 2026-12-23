@@ -15,8 +15,8 @@
 #ifndef __SPR_SYSTEM_TIMER_H__
 #define __SPR_SYSTEM_TIMER_H__
 
-#include "SprObserverWithTimerfd.h"
 #include "CoreTypeDefs.h"
+#include "SprObserverWithTimerfd.h"
 
 class SprSystemTimer : public SprObserverWithTimerfd {
 public:

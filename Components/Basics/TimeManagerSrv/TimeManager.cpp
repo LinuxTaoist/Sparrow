@@ -15,7 +15,6 @@
 #include <stdint.h>
 #include <string.h>
 #include <sys/timex.h>
-#include <sys/types.h>
 #include <sys/socket.h>
 #include "SprLog.h"
 #include "TimeManager.h"

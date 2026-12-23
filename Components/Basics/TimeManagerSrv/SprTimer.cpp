@@ -11,7 +11,6 @@
  */
 #include <time.h>
 #include <stdint.h>
-#include <string.h>
 #include "SprTimer.h"
 #include "SprLog.h"
 

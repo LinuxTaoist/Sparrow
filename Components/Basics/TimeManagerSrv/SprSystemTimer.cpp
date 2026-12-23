@@ -11,11 +11,6 @@
  *  The timerfd encapsulates interfaces
  *---------------------------------------------------------------------------------------------------------------------
  */
-#include <errno.h>
-#include <stdio.h>
-#include <unistd.h>
-#include <string.h>
-#include <sys/timerfd.h>
 #include "SprLog.h"
 #include "CoreTypeDefs.h"
 #include "SprSystemTimer.h"

@@ -16,9 +16,6 @@
 #define __TIMER_MANAGER_H__
 
 #include <set>
-#include <time.h>
-#include <signal.h>
-#include <unistd.h>
 #include <stdint.h>
 #include "SprTimer.h"
 #include "CoreTypeDefs.h"
