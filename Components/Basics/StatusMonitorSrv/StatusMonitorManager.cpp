@@ -39,19 +39,6 @@ int32_t StatusMonitorManager::Init() {
     return 0;
 }
 
-int32_t StatusMonitorManager::AddStatusEvent(uint32_t moduleID, int32_t errCode, const std::string& text) {
-    auto& event = mAllEvents[moduleID];
-    time_t now = time(nullptr);
-
-    if (event.size() >= STATUS_EVENT_NUM_LIMIT) {
-        event.pop_front();
-        mErasedNum++;
-    }
-
-    event.push_back({static_cast<int32_t>(moduleID), now, errCode, text});
-    return 0;
-}
-
 int32_t StatusMonitorManager::GetStatusEventsWithFilter(int32_t moduleID, int32_t level, int32_t errCode, std::vector<StatusEvent>& events) {
     events.clear();
     for (const auto& moduleEvents : mAllEvents) {
@@ -79,10 +66,10 @@ int32_t StatusMonitorManager::GetAllStatusEvents(std::vector<StatusEvent>& event
 
 int32_t StatusMonitorManager::DumpStatusEventsWithFilter(int32_t moduleID, int32_t level, int32_t errCode, const std::string& text) {
     int32_t totalNum = mErasedNum + mAllEvents.size();
-    SPR_LOGI("                             Show All Status Events (%d)                                       \n", totalNum);
-    SPR_LOGI("-----------------------------------------------------------------------------------------------\n");
-    SPR_LOGI("MODULE    LEVEL STATUSCODE         TIME    TEXT                                                \n");
-    SPR_LOGI("-----------------------------------------------------------------------------------------------\n");
+    SPR_LOGI("                             Show All Status Events (%d)                                       ", totalNum);
+    SPR_LOGI("-----------------------------------------------------------------------------------------------");
+    SPR_LOGI("MODULE    LEVEL STATUSCODE         TIME    TEXT                                                ");
+    SPR_LOGI("-----------------------------------------------------------------------------------------------");
     for (const auto& moduleEvents : mAllEvents) {
         int32_t tmpID = moduleEvents.first;
         auto& tmpEvents = moduleEvents.second;
@@ -102,7 +89,7 @@ int32_t StatusMonitorManager::DumpStatusEventsWithFilter(int32_t moduleID, int32
         }
     }
 
-    SPR_LOGI("-----------------------------------------------------------------------------------------------\n");
+    SPR_LOGI("-----------------------------------------------------------------------------------------------");
     return 0;
 }
 
@@ -189,12 +176,25 @@ std::string StatusMonitorManager::FormatTimeAsLocalString(const time_t& time) {
     return buffer;
 }
 
+void StatusMonitorManager::MsgRespondAddStatusEvent(const SprMsg& msg) {
+    SPR_LOGI("Receive status event!");
+    uint32_t moduleID = msg.GetFrom();
+    auto& events = mAllEvents[moduleID];
+    time_t now = time(nullptr);
+
+    if (events.size() >= STATUS_EVENT_NUM_LIMIT) {
+        events.pop_front();
+        mErasedNum++;
+    }
+
+    events.push_back({static_cast<int32_t>(moduleID), now, msg.GetI32Value(), msg.GetString()});
+}
+
 int32_t StatusMonitorManager::ProcessMsg(const SprMsg& msg) {
-    SPR_LOGD("Recv msg: %s\n", GetSigName(msg.GetMsgId()));
+    SPR_LOGD("Recv msg: %s", GetSigName(msg.GetMsgId()));
     switch (msg.GetMsgId()) {
         case SIG_ID_MONITOR_STATUS_EVENT: {
-            SPR_LOGI("Receive status event!\n");
-            AddStatusEvent(msg.GetFrom(), msg.GetI32Value(), msg.GetString());
+            MsgRespondAddStatusEvent(msg);
             break;
         }
         default: {
@@ -208,7 +208,7 @@ int32_t StatusMonitorManager::ProcessMsg(const SprMsg& msg) {
 void StatusMonitorManager::RegisterDebugFuncs() {
     SprDebugNode* p = SprDebugNode::GetInstance();
     if (!p) {
-        SPR_LOGE("p is nullptr!\n");
+        SPR_LOGE("p is nullptr!");
         return;
     }
 
@@ -229,24 +229,24 @@ void StatusMonitorManager::RegisterDebugFuncs() {
 void StatusMonitorManager::UnregisterDebugFuncs() {
     SprDebugNode* p = SprDebugNode::GetInstance();
     if (!p) {
-        SPR_LOGE("p is nullptr!\n");
+        SPR_LOGE("p is nullptr!");
         return;
     }
 
-    SPR_LOGD("Unregister %s all debug funcs\n", mModuleName.c_str());
+    SPR_LOGD("Unregister %s all debug funcs", mModuleName.c_str());
     p->UnregisterCmd(OWNER_STATUSMONITOR);
 }
 
 void StatusMonitorManager::DebugDisplayUTCTimeAsLocalString(const std::vector<std::string>& args) {
     if (args.size() < 2) {
-        SPR_LOGE("Invalid args! size = %d\n", args.size());
-        SPR_LOGE("Usage: echo DisplayUTCTimeAsLocalString {utc} > %s/statusmonitorsrv\n", DEFAULT_DEBUG_ROOT_DIR);
+        SPR_LOGE("Invalid args! size = %d", args.size());
+        SPR_LOGE("Usage: echo DisplayUTCTimeAsLocalString {utc} > %s/statusmonitorsrv", DEFAULT_DEBUG_ROOT_DIR);
         return;
     }
 
     time_t utc = atoi(args[1].c_str());
     if (utc == 0) {
-        SPR_LOGE("Invalid utc: %s\n", args[1].c_str());
+        SPR_LOGE("Invalid utc: %s", args[1].c_str());
         return;
     }
 
@@ -254,136 +254,136 @@ void StatusMonitorManager::DebugDisplayUTCTimeAsLocalString(const std::vector<st
 }
 
 void StatusMonitorManager::DebugDumpAllStatusEvents(const std::vector<std::string>& args) {
-    SPR_LOGI("Dump all events\n");
+    SPR_LOGI("Dump all events");
     DumpAllStatusEvents();
 }
 
 void StatusMonitorManager::DebugDumpStatusEventsWithModuleID(const std::vector<std::string>& args) {
     if (args.size() < 2) {
-        SPR_LOGE("Invalid args! size = %d\n", args.size());
-        SPR_LOGE("Usage: echo DumpWithID {moduleID} > %s/statusmonitorsrv\n", DEFAULT_DEBUG_ROOT_DIR);
+        SPR_LOGE("Invalid args! size = %d", args.size());
+        SPR_LOGE("Usage: echo DumpWithID {moduleID} > %s/statusmonitorsrv", DEFAULT_DEBUG_ROOT_DIR);
         return;
     }
 
     int32_t moduleID = atoi(args[1].c_str());
     if (moduleID == 0) {
-        SPR_LOGE("Invalid moduleID: %s\n", args[1].c_str());
+        SPR_LOGE("Invalid moduleID: %s", args[1].c_str());
         return;
     }
 
-    SPR_LOGI("Dump event moduleID: %d\n", moduleID);
+    SPR_LOGI("Dump event moduleID: %d", moduleID);
     DumpStatusEventsWithModuleID(moduleID);
 }
 
 void StatusMonitorManager::DebugDumpStatusEventsWithLevel(const std::vector<std::string>& args) {
     if (args.size() < 2) {
-        SPR_LOGE("Invalid args! size = %d\n", args.size());
-        SPR_LOGE("Usage: echo DumpWithLevel {level} > %s/statusmonitorsrv\n", DEFAULT_DEBUG_ROOT_DIR);
+        SPR_LOGE("Invalid args! size = %d", args.size());
+        SPR_LOGE("Usage: echo DumpWithLevel {level} > %s/statusmonitorsrv", DEFAULT_DEBUG_ROOT_DIR);
         return;
     }
 
     int32_t level = atoi(args[1].c_str());
     if (level == 0) {
-        SPR_LOGE("Invalid level: %s\n", args[1].c_str());
+        SPR_LOGE("Invalid level: %s", args[1].c_str());
         return;
     }
 
-    SPR_LOGI("Dump event level: %d\n", level);
+    SPR_LOGI("Dump event level: %d", level);
     DumpStatusEventsWithLevel(level);
 }
 
 void StatusMonitorManager::DebugDumpStatusEventsWithErrorCode(const std::vector<std::string>& args) {
     if (args.size() < 2) {
-        SPR_LOGE("Invalid args! size = %d\n", args.size());
-        SPR_LOGE("Usage: echo DumpWithErrCode {errCode} > %s/statusmonitorsrv\n", DEFAULT_DEBUG_ROOT_DIR);
+        SPR_LOGE("Invalid args! size = %d", args.size());
+        SPR_LOGE("Usage: echo DumpWithErrCode {errCode} > %s/statusmonitorsrv", DEFAULT_DEBUG_ROOT_DIR);
         return;
     }
 
     int32_t errCode = atoi(args[1].c_str());
     if (errCode == 0) {
-        SPR_LOGE("Invalid errCode: %s\n", args[1].c_str());
+        SPR_LOGE("Invalid errCode: %s", args[1].c_str());
         return;
     }
 
-    SPR_LOGI("Dump error code: %d\n", errCode);
+    SPR_LOGI("Dump error code: %d", errCode);
     DumpStatusEventsWithErrorCode(errCode);
 }
 
 void StatusMonitorManager::DebugDumpStatusEventsWithText(const std::vector<std::string>& args) {
     if (args.size() < 2) {
-        SPR_LOGE("Invalid args! size = %d\n", args.size());
-        SPR_LOGE("Usage: echo DumpWithText {text} > %s/statusmonitorsrv\n", DEFAULT_DEBUG_ROOT_DIR);
+        SPR_LOGE("Invalid args! size = %d", args.size());
+        SPR_LOGE("Usage: echo DumpWithText {text} > %s/statusmonitorsrv", DEFAULT_DEBUG_ROOT_DIR);
         return;
     }
 
-    SPR_LOGI("Dump error content: %s\n", args[1].c_str());
+    SPR_LOGI("Dump error content: %s", args[1].c_str());
     DumpStatusEventsWithText(args[1]);
 }
 
 void StatusMonitorManager::DebugDelAllStatusEvent(const std::vector<std::string>& args) {
-    SPR_LOGI("Delete all events\n");
+    SPR_LOGI("Delete all events");
     DelAllStatusEvents();
 }
 
 void StatusMonitorManager::DebugDelStatusEventsWithModuleID(const std::vector<std::string>& args) {
     if (args.size() < 2) {
-        SPR_LOGE("Invalid args! size = %d\n", args.size());
-        SPR_LOGE("Usage: echo DelWithID {moduleID} > %s/statusmonitorsrv\n", DEFAULT_DEBUG_ROOT_DIR);
+        SPR_LOGE("Invalid args! size = %d", args.size());
+        SPR_LOGE("Usage: echo DelWithID {moduleID} > %s/statusmonitorsrv", DEFAULT_DEBUG_ROOT_DIR);
         return;
     }
 
     int32_t moduleID = atoi(args[1].c_str());
     if (moduleID == 0) {
-        SPR_LOGE("Invalid moduleID: %s\n", args[1].c_str());
+        SPR_LOGE("Invalid moduleID: %s", args[1].c_str());
         return;
     }
 
-    SPR_LOGI("Delete event moduleID: %d\n", moduleID);
+    SPR_LOGI("Delete event moduleID: %d", moduleID);
     DelStatusEventsWithModuleID(moduleID);
 }
 
 void StatusMonitorManager::DebugDelStatusEventsWithLevel(const std::vector<std::string>& args) {
     if (args.size() < 2) {
-        SPR_LOGE("Invalid args! size = %d\n", args.size());
-        SPR_LOGE("Usage: echo DelWithLevel {level} > %s/statusmonitorsrv\n", DEFAULT_DEBUG_ROOT_DIR);
+        SPR_LOGE("Invalid args! size = %d", args.size());
+        SPR_LOGE("Usage: echo DelWithLevel {level} > %s/statusmonitorsrv", DEFAULT_DEBUG_ROOT_DIR);
         return;
     }
 
     int32_t level = atoi(args[1].c_str());
     if (level == 0) {
-        SPR_LOGE("Invalid level: %s\n", args[1].c_str());
+        SPR_LOGE("Invalid level: %s", args[1].c_str());
         return;
     }
 
-    SPR_LOGI("Delete event level: %d\n", level);
+    SPR_LOGI("Delete event level: %d", level);
     DelStatusEventsWithLevel(level);
 }
 
 void StatusMonitorManager::DebugDelStatusEventsWithErrorCode(const std::vector<std::string>& args) {
     if (args.size() < 2) {
-        SPR_LOGE("Invalid args! size = %d\n", args.size());
-        SPR_LOGE("Usage: echo DelWithErrCode {errCode} > %s/statusmonitorsrv\n", DEFAULT_DEBUG_ROOT_DIR);
+        SPR_LOGE("Invalid args! size = %d", args.size());
+        SPR_LOGE("Usage: echo DelWithErrCode {errCode} > %s/statusmonitorsrv", DEFAULT_DEBUG_ROOT_DIR);
         return;
     }
 
     int32_t errCode = atoi(args[1].c_str());
     if (errCode == 0) {
-        SPR_LOGE("Invalid errCode: %s\n", args[1].c_str());
+        SPR_LOGE("Invalid errCode: %s", args[1].c_str());
         return;
     }
 
-    SPR_LOGI("Delete event errCode: %d\n", errCode);
+    SPR_LOGI("Delete event errCode: %d", errCode);
     DelStatusEventsWithErrorCode(errCode);
 }
 
 void StatusMonitorManager::DebugDelStatusEventsWithText(const std::vector<std::string>& args) {
     if (args.size() < 2) {
-        SPR_LOGE("Invalid args! size = %d\n", args.size());
-        SPR_LOGE("Usage: echo DelWithText {text} > %s/statusmonitorsrv\n", DEFAULT_DEBUG_ROOT_DIR);
+        SPR_LOGE("Invalid args! size = %d", args.size());
+        SPR_LOGE("Usage: echo DelWithText {text} > %s/statusmonitorsrv", DEFAULT_DEBUG_ROOT_DIR);
         return;
     }
 
-    SPR_LOGI("Delete event text: %s\n", args[1].c_str());
+    SPR_LOGI("Delete event text: %s", args[1].c_str());
     DelStatusEventsWithText(args[1]);
 }
 

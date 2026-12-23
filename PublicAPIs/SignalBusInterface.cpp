@@ -128,10 +128,7 @@ static void SignalBusEventCallback(Parcel& data) {
             item.keySize > SBUS_KEY_MAX_SIZE ||
             item.valueSize > SBUS_VALUE_MAX_SIZE) {
             SPR_LOGE("Invalid notify item size: idx=%u channel=%u key=%u value=%u\n",
-                     i,
-                     item.channelSize,
-                     item.keySize,
-                     item.valueSize);
+                i, item.channelSize, item.keySize, item.valueSize);
             return;
         }
 

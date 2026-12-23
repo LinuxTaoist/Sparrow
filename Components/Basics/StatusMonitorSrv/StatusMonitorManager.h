@@ -28,12 +28,9 @@ public:
     int32_t GetStatusEventsWithFilter(int32_t moduleID, int32_t level, int32_t errCode, std::vector<StatusEvent>& events);
     int32_t GetAllStatusEvents(std::vector<StatusEvent>& events);
 
-protected:
+private:
     int32_t Init() override;
     int32_t ProcessMsg(const SprMsg& msg) override;
-
-private:
-    int32_t AddStatusEvent(uint32_t moduleID, int32_t errCode, const std::string& text);
     int32_t DumpStatusEventsWithFilter(int32_t moduleID, int32_t level, int32_t errCode, const std::string& text);
     int32_t DumpAllStatusEvents();
     int32_t DumpStatusEventsWithModuleID(int32_t moduleID);
@@ -47,6 +44,9 @@ private:
     int32_t DelStatusEventsWithErrorCode(int32_t errCode);
     int32_t DelStatusEventsWithText(const std::string& text);
     std::string FormatTimeAsLocalString(const time_t& time);
+
+    /* 消息响应函数 */
+    void MsgRespondAddStatusEvent(const SprMsg& msg);
 
     /* 注册/注销所有调试函数 */
     void RegisterDebugFuncs();

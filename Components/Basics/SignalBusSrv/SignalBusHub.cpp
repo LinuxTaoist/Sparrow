@@ -43,7 +43,7 @@ int32_t SignalBusHub::InitializeHub() {
     }
 
     mSignalBusManager->RegisterPostAEvent([this](uint32_t event, void* args, uint32_t size) {
-        PostAEvent(event, args, size);
+        return PostAEvent(event, args, size);
     });
 
     return BINDER_STATUS_OK;

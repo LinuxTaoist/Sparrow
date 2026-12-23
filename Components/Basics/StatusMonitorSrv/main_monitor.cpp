@@ -11,14 +11,14 @@
  */
 #include "SprLog.h"
 #include "CommonMacros.h"
-#include "StatusMonitorManager.h"
 #include "StatusMonitorHub.h"
 #include "SprMainInterface.h"
+#include "StatusMonitorManager.h"
 
 #define LOG_TAG "MainMonitor"
 
 SPR_MAIN(
-    SPR_LOGI("Main start!\n");
+    SPR_LOGI("Main start!");
     StatusMonitorManager monitorMgr;
     monitorMgr.Initialize();
 

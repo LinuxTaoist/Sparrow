@@ -12,8 +12,10 @@
 #ifndef __SIGNAL_BUS_MANAGER_H__
 #define __SIGNAL_BUS_MANAGER_H__
 
+#include <set>
 #include <deque>
 #include <mutex>
+#include <atomic>
 #include <string>
 #include <thread>
 #include <vector>
@@ -24,7 +26,7 @@
 #include "SignalBusTable.h"
 #include "SignalPluginManager.h"
 
-using AEventCbType = std::function<void(uint32_t event, void* args, uint32_t size)>;
+using AEventCbType = std::function<int32_t(uint32_t event, void* args, uint32_t size)>;
 
 class SignalBusManager : public SprObserverWithMQueue {
 public:
@@ -86,7 +88,7 @@ private:
     int32_t EmitSnapshotTasks(uint64_t subscriptionId,
                               const std::vector<SignalBusTable::SSignalValue>& snapshotSignals);
 
-    void PostAEvent(uint32_t event, void* args = nullptr, uint32_t size = 0);
+    int32_t PostAEvent(uint32_t event, void* args = nullptr, uint32_t size = 0);
     void NotifySignalByRules(const std::vector<SNotifyTask>& tasks);
 
     void MsgRespondPowerStartup(const SprMsg& msg);
@@ -94,6 +96,7 @@ private:
     void MsgRespondClearSignalAll(const SprMsg& msg);
     void MsgRespondClearSignalByChannel(const SprMsg& msg);
     void MsgRespondClearSignalByKey(const SprMsg& msg);
+    void MsgRespondPrintDetails(const SprMsg& msg);
 
     /* 注册/注销所有调试函数 */
     void RegisterDebugFuncs();
@@ -101,15 +104,24 @@ private:
 
     /* 调试函数 */
     void DebugRealTimePrint(const std::vector<std::string>& args);
+    void DebugPrintDetails(const std::vector<std::string>& args);
     void DebugDumpSignalAll(const std::vector<std::string>& args);
     void DebugDumpSignalKeys(const std::vector<std::string>& args);
     void DebugDumpAllRules(const std::vector<std::string>& args);
     void DebugReloadPlugins(const std::vector<std::string>& args);
+    void DebugBenchWrite(const std::vector<std::string>& args);
 
 private:
-    AEventCbType mPostAEventCallback;
-
     bool mDebugPrint;
+    std::mutex mChannelMutex;
+    std::atomic<int32_t> mChCnt;
+    std::atomic<int32_t> mSigCnt;
+    std::atomic<int32_t> mSigFailCnt;
+    std::atomic<int32_t> mNtfCnt;
+    std::atomic<int32_t> mNtfFailCnt;
+    std::set<std::string> mChannels;
+
+    AEventCbType mPostAEventCallback;
     SignalPluginManager mSignalPluginManager;
     SignalBusTable mSignalTable;
 

@@ -9,9 +9,11 @@
  *  @date       : 2026/12/12
  *---------------------------------------------------------------------------------------------------------------------
  */
-#include <algorithm>
 #include <chrono>
+#include <cstdlib>
 #include <cstring>
+#include <algorithm>
+#include <unistd.h>
 #include "SprLog.h"
 #include "SprSigId.h"
 #include "SprDebugNode.h"
@@ -27,6 +29,11 @@ using namespace InternalDefs;
 SignalBusManager::SignalBusManager()
     : SprObserverWithMQueue(MODULE_SIGNAL_BUS, "SignalBus"),
       mDebugPrint(false),
+      mChCnt(0),
+      mSigCnt(0),
+      mSigFailCnt(0),
+      mNtfCnt(0),
+      mNtfFailCnt(0),
       mRun(false) {
 }
 
@@ -44,6 +51,7 @@ int32_t SignalBusManager::Init() {
         SetSignalValue(key, value, channel);
     });
 
+    RegisterTimer(10000, 10000, SIG_ID_SIGBUS_PRINT_DETAILS_TIMER_EVENT, 0);
     SPR_LOGI("SignalBus framework initialized");
     return ret;
 }
@@ -51,6 +59,7 @@ int32_t SignalBusManager::Init() {
 int32_t SignalBusManager::Deinit() {
     StopNotifyWorker();
     UnregisterDebugFuncs();
+    UnregisterTimer(SIG_ID_SIGBUS_PRINT_DETAILS_TIMER_EVENT);
     mSignalPluginManager.Deinit();
     SPR_LOGI("SignalBusManager deinitialized");
     return 0;
@@ -73,6 +82,10 @@ int32_t SignalBusManager::ProcessMsg(const SprMsg& msg) {
         case SIG_ID_SIGBUS_CLEAR_SIGNAL_BY_KEY:
             MsgRespondClearSignalByKey(msg);
             break;
+        case SIG_ID_SIGBUS_PRINT_DETAILS_TIMER_EVENT:
+        case SIG_ID_SIGBUS_PRINT_DETAILS:
+            MsgRespondPrintDetails(msg);
+            break;
         default:
             break;
     }
@@ -86,6 +99,7 @@ int32_t SignalBusManager::SetSignalValue(const std::string& key,
     if (key.empty() ||
         key.size() > SIGNAL_KEY_MAX_SIZE ||
         value.size() > SIGNAL_VALUE_MAX_SIZE) {
+        ++mSigFailCnt;
         SPR_LOGE("Invalid parameter! (channel = %s, key = %s[%zu])", channel.c_str(), key.c_str(), value.size());
         return -1;
     }
@@ -94,18 +108,26 @@ int32_t SignalBusManager::SetSignalValue(const std::string& key,
     std::string hexStrng = GeneralConversions::ToHexString(value);
     int32_t ret = mSignalTable.SetSignal(key, value, isChanged, channel);
     if (ret != 0) {
-        SPR_LOGE("[SigBus][Set] [CH:%-12.12s] [Key:%-32.32s] [LEN:%4zu] [VAL:%-20.20s%3s] SetSignal fail!",
+        ++mSigFailCnt;
+        SPR_LOGE("[SigBus][Set] [CH:%-12.12s] [KEY:%-32.32s] [LEN:%4zu] [VAL:%-20.20s%3s] SetSignal fail!",
             channel.c_str(), key.c_str(), value.size(), hexStrng.c_str(), hexStrng.size() > 20 ? "..." : "");
         return ret;
     }
 
     if (mDebugPrint) {
-        SPR_LOGD("[SigBus][Set] [CH:%-12.12s] [Key:%-32.32s] [LEN:%4zu] [VAL:%-20.20s%3s] [%c]",
+        SPR_LOGD("[SigBus][Set] [CH:%-12.12s] [KEY:%-32.32s] [LEN:%4zu] [VAL:%-20.20s%3s] [%c]",
             channel.c_str(), key.c_str(), value.size(), hexStrng.c_str(),
             hexStrng.size() > 20 ? "..." : "", isChanged ? '+' : '=');
     }
 
     EnqueueNotifyTask(key, channel, value, isChanged);
+    ++mSigCnt;
+    {
+        std::lock_guard<std::mutex> channelLock(mChannelMutex);
+        if (mChannels.insert(channel).second) {
+            ++mChCnt;
+        }
+    }
     return 0;
 }
 
@@ -133,14 +155,14 @@ int32_t SignalBusManager::SubscribeSignals(const std::vector<std::string>& keys,
                                                 subscriptionId,
                                                 snapshotSignals);
     if (ret != 0) {
-        SPR_LOGE("Subscribe fail! ret=%d", ret);
+        SPR_LOGE("Subscribe fail! ret = %d", ret);
         return -1;
     }
 
     if (withSnapshot) {
         ret = EmitSnapshotTasks(subscriptionId, snapshotSignals);
         if (ret != 0) {
-            SPR_LOGE("Subscribe snapshot fail! id=%llu ret=%d",
+            SPR_LOGE("Subscribe snapshot fail! id = %llu ret = %d",
                      static_cast<unsigned long long>(subscriptionId), ret);
             return -1;
         }
@@ -155,7 +177,7 @@ int32_t SignalBusManager::SubscribeSignals(const std::vector<std::string>& keys,
         count = channels.size();
     }
 
-    SPR_LOGI("Subscribe success, subscriptionId=%llu count=%zu trigger=%d snapshot=%d",
+    SPR_LOGI("Subscribe success, subscriptionId = %llu count = %zu trigger = %d snapshot = %d",
         static_cast<unsigned long long>(subscriptionId), count, static_cast<int32_t>(trigger),
         static_cast<int32_t>(withSnapshot));
     return 0;
@@ -169,11 +191,11 @@ int32_t SignalBusManager::UnsubscribeSignals(uint64_t subscriptionId) {
 
     int32_t ret = mSignalTable.DelSubscriberRules(subscriptionId);
     if (ret != 0) {
-        SPR_LOGE("Remove subscribe rules fail! id=%llu ret=%d", static_cast<unsigned long long>(subscriptionId), ret);
+        SPR_LOGE("Remove subscribe rules fail! id = %llu ret = %d", static_cast<unsigned long long>(subscriptionId), ret);
         return -1;
     }
 
-    SPR_LOGI("Unsubscribe success, id=%llu", static_cast<unsigned long long>(subscriptionId));
+    SPR_LOGI("Unsubscribe success, id = %llu", static_cast<unsigned long long>(subscriptionId));
     return 0;
 }
 
@@ -190,20 +212,20 @@ int32_t SignalBusManager::AddSubscribeSignal(uint64_t subscriptionId,
                                                    addedCount,
                                                    snapshotSignals);
     if (ret != 0) {
-        SPR_LOGE("Add subscribe signal fail! id=%llu ret=%d", static_cast<unsigned long long>(subscriptionId), ret);
+        SPR_LOGE("Add subscribe signal fail! id = %llu ret = %d", static_cast<unsigned long long>(subscriptionId), ret);
         return -1;
     }
 
     if (withSnapshot) {
         ret = EmitSnapshotTasks(subscriptionId, snapshotSignals);
         if (ret != 0) {
-            SPR_LOGE("Add subscribe snapshot fail! id=%llu ret=%d",
+            SPR_LOGE("Add subscribe snapshot fail! id = %llu ret = %d",
                     static_cast<unsigned long long>(subscriptionId), ret);
             return -1;
         }
     }
 
-    SPR_LOGI("Add subscribe signal success, id=%llu addCount=%zu trigger=%d snapshot=%d",
+    SPR_LOGI("Add subscribe signal success, id = %llu addCount = %zu trigger = %d snapshot = %d",
             static_cast<unsigned long long>(subscriptionId), addedCount,
             static_cast<int32_t>(trigger), static_cast<int32_t>(withSnapshot));
     return 0;
@@ -213,11 +235,11 @@ int32_t SignalBusManager::DelSubscribeSignal(uint64_t subscriptionId, const std:
     size_t removeCount = 0;
     int32_t ret = mSignalTable.DelSubscribeSignals(subscriptionId, keyChannels, removeCount);
     if (ret != 0) {
-        SPR_LOGE("Delete subscribe signals fail! id=%llu ret=%d", static_cast<unsigned long long>(subscriptionId), ret);
+        SPR_LOGE("Delete subscribe signals fail! id = %llu ret = %d", static_cast<unsigned long long>(subscriptionId), ret);
         return -1;
     }
 
-    SPR_LOGI("Delete subscribe signals success, id=%llu removeCount=%zu",
+    SPR_LOGI("Delete subscribe signals success, id = %llu removeCount = %zu",
                 static_cast<unsigned long long>(subscriptionId), removeCount);
     return 0;
 }
@@ -226,12 +248,19 @@ void SignalBusManager::RegisterPostAEvent(AEventCbType cb) {
     mPostAEventCallback = cb;
 }
 
-void SignalBusManager::PostAEvent(uint32_t event, void* args, uint32_t size) {
+int32_t SignalBusManager::PostAEvent(uint32_t event, void* args, uint32_t size) {
+    ++mNtfCnt;
     if (!mPostAEventCallback) {
-        return;
+        ++mNtfFailCnt;
+        return -1;
     }
 
-    mPostAEventCallback(event, args, size);
+    int32_t ret = mPostAEventCallback(event, args, size);
+    if (ret != 0) {
+        ++mNtfFailCnt;
+    }
+
+    return ret;
 }
 
 void SignalBusManager::StartNotifyWorker() {
@@ -305,7 +334,7 @@ void SignalBusManager::EnqueueNotifyTask(const std::string& key,
     } else {
         int32_t ret = mSignalTable.MatchNotifySubscribers(key, channel, isChanged, subscriberIds);
         if (ret != 0) {
-            SPR_LOGE("Match rules fail! channel=%s key=%s ret=%d", channel.c_str(), key.c_str(), ret);
+            SPR_LOGE("Match rules fail! channel = %s key = %s ret = %d", channel.c_str(), key.c_str(), ret);
             return;
         }
     }
@@ -338,7 +367,7 @@ void SignalBusManager::NotifySignalByRules(const std::vector<SNotifyTask>& tasks
         if (task.channel.size() > SBUS_CHANNEL_MAX_SIZE ||
             task.key.size() > SBUS_KEY_MAX_SIZE         ||
             task.value.size() > SBUS_VALUE_MAX_SIZE) {
-            SPR_LOGE("Notify data too large! channel=%zu key=%zu value=%zu",
+            SPR_LOGE("Notify data too large! channel = %zu key = %zu value = %zu",
                       task.channel.size(), task.key.size(), task.value.size());
             continue;
         }
@@ -395,11 +424,11 @@ void SignalBusManager::MsgRespondPowerStandby(const SprMsg& msg) {
 void SignalBusManager::MsgRespondClearSignalAll(const SprMsg& msg) {
     int32_t ret = mSignalTable.ClearSignalAll();
     if (ret != 0) {
-        SPR_LOGE("Clear all signal fail! ret=%d", ret);
+        SPR_LOGE("Clear all signal fail! ret = %d", ret);
         return;
     }
 
-    SPR_LOGI("Clear all signals success, from=%u", msg.GetFrom());
+    SPR_LOGI("Clear all signals success, from = %u", msg.GetFrom());
 }
 
 void SignalBusManager::MsgRespondClearSignalByChannel(const SprMsg& msg) {
@@ -407,11 +436,11 @@ void SignalBusManager::MsgRespondClearSignalByChannel(const SprMsg& msg) {
     channels.erase(std::remove(channels.begin(), channels.end(), ""), channels.end());
     int32_t ret = mSignalTable.ClearSignalByChannel(channels);
     if (ret != 0) {
-        SPR_LOGE("Clear channels fail! ret=%d", ret);
+        SPR_LOGE("Clear channels fail! ret = %d", ret);
         return;
     }
 
-    SPR_LOGI("Clear channel signals success, channels=%zu", channels.size());
+    SPR_LOGI("Clear channel signals success, channels = %zu", channels.size());
 }
 
 void SignalBusManager::MsgRespondClearSignalByKey(const SprMsg& msg) {
@@ -419,11 +448,36 @@ void SignalBusManager::MsgRespondClearSignalByKey(const SprMsg& msg) {
     keys.erase(std::remove(keys.begin(), keys.end(), ""), keys.end());
     int32_t ret = mSignalTable.ClearSignalByKey(keys);
     if (ret != 0) {
-        SPR_LOGE("Clear keys fail! ret=%d", ret);
+        SPR_LOGE("Clear keys fail! ret = %d", ret);
         return;
     }
 
-    SPR_LOGI("Clear key signals success, keys=%zu", keys.size());
+    SPR_LOGI("Clear key signals success, keys = %zu", keys.size());
+}
+
+void SignalBusManager::MsgRespondPrintDetails(const SprMsg&) {
+    int32_t chCnt = 0;
+    {
+        std::lock_guard<std::mutex> channelLock(mChannelMutex);
+        chCnt = mChCnt.exchange(0, std::memory_order_relaxed);
+        mChannels.clear();
+    }
+
+    size_t nfyQSize = 0;
+    {
+        std::lock_guard<std::mutex> notifyLock(mNotifyMutex);
+        nfyQSize = mNotifyQueue.size();
+    }
+
+    int32_t setCnt = mSigCnt.exchange(0, std::memory_order_relaxed);
+    int32_t failCnt = mSigFailCnt.exchange(0, std::memory_order_relaxed);
+    int32_t nfyCnt = mNtfCnt.exchange(0, std::memory_order_relaxed);
+    int32_t nfyFailCnt = mNtfFailCnt.exchange(0, std::memory_order_relaxed);
+
+    if (setCnt > 0) {
+        SPR_LOGI("Bus Details: CHCnt:%d SigCnt:%d SigFail:%d NfyCnt:%d NfyFailCnt:%d NfyQSize:%zu",
+            chCnt, setCnt, failCnt, nfyCnt, nfyFailCnt, nfyQSize);
+    }
 }
 
 void SignalBusManager::RegisterDebugFuncs() {
@@ -433,11 +487,12 @@ void SignalBusManager::RegisterDebugFuncs() {
         return;
     }
 
-    p->RegisterCmd(mModuleName, "DebugPrint",       "Debug print signals",  std::bind(&SignalBusManager::DebugRealTimePrint, this, std::placeholders::_1));
+    p->RegisterCmd(mModuleName, "DebugPrint",       "Debug print signals",  std::bind(&SignalBusManager::DebugPrintDetails, this, std::placeholders::_1));
     p->RegisterCmd(mModuleName, "DumpAllSignals",   "Dump all signals",     std::bind(&SignalBusManager::DebugDumpSignalAll, this, std::placeholders::_1));
     p->RegisterCmd(mModuleName, "DumpSignalKeys",   "Dump signal keys",     std::bind(&SignalBusManager::DebugDumpSignalKeys, this, std::placeholders::_1));
     p->RegisterCmd(mModuleName, "DumpAllRules",     "Dump all rules",       std::bind(&SignalBusManager::DebugDumpAllRules, this, std::placeholders::_1));
     p->RegisterCmd(mModuleName, "ReloadPlugins",    "Reload all plugins",   std::bind(&SignalBusManager::DebugReloadPlugins, this, std::placeholders::_1));
+    p->RegisterCmd(mModuleName, "BenchWrite",       "Benchmark write",      std::bind(&SignalBusManager::DebugBenchWrite, this, std::placeholders::_1));
 }
 
 void SignalBusManager::UnregisterDebugFuncs() {
@@ -456,6 +511,11 @@ void SignalBusManager::DebugRealTimePrint(const std::vector<std::string>& args) 
     SPR_LOGI("Debug print signals %s", mDebugPrint ? "enabled" : "disabled");
 }
 
+void SignalBusManager::DebugPrintDetails(const std::vector<std::string>& args) {
+    SPR_LOGI("Print details");
+    SendMsg(SIG_ID_SIGBUS_PRINT_DETAILS);
+}
+
 void SignalBusManager::DebugDumpSignalAll(const std::vector<std::string>&) {
     mSignalTable.DebugDumpSignalAll();
 }
@@ -471,9 +531,48 @@ void SignalBusManager::DebugDumpAllRules(const std::vector<std::string>&) {
 void SignalBusManager::DebugReloadPlugins(const std::vector<std::string>& args) {
     int32_t ret = mSignalPluginManager.ReloadAll();
     if (ret != 0) {
-        SPR_LOGE("Reload plugins fail! ret=%d", ret);
+        SPR_LOGE("Reload plugins fail! ret = %d", ret);
         return;
     }
 
     SPR_LOGI("Reload plugins success");
+}
+
+void SignalBusManager::DebugBenchWrite(const std::vector<std::string>& args) {
+    if (args.size() != 4) {
+        SPR_LOGE("Usage: BenchWrite {count} {channel} {key}");
+        return;
+    }
+
+    int32_t targetOps = std::atoi(args[1].c_str());
+    if (targetOps <= 0 || targetOps > UINT16_MAX ||
+        args[2].empty() || args[2].size() > SBUS_CHANNEL_MAX_SIZE ||
+        args[3].empty() || args[3].size() > SIGNAL_KEY_MAX_SIZE) {
+        SPR_LOGE("Invalid benchmark arguments");
+        return;
+    }
+
+    const std::string& channel = args[2];
+    const std::string& key = args[3];
+    std::vector<uint8_t> value(8, 0);
+    value[0] = static_cast<uint8_t>(targetOps >> 8);
+    value[1] = static_cast<uint8_t>(targetOps);
+    SPR_LOGI("Benchmark start: requested = %d channel = %s key = %s", targetOps, channel.c_str(), key.c_str());
+
+    int32_t setOk = 0;
+    int32_t setFail = 0;
+    for (int32_t i = 0; i < targetOps; ++i) {
+        uint16_t sequence = static_cast<uint16_t>(i);
+        value[2] = static_cast<uint8_t>(sequence >> 8);
+        value[3] = static_cast<uint8_t>(sequence);
+
+        if (SetSignalValue(key, value, channel) == 0) {
+            ++setOk;
+        } else {
+            ++setFail;
+        }
+        usleep(100);
+    }
+
+    SPR_LOGI("Benchmark complete: requested = %d set_ok = %d set_fail = %d", targetOps, setOk, setFail);
 }

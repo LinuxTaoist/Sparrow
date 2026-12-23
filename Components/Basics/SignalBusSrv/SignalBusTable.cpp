@@ -9,9 +9,10 @@
  *  @date       : 2026/12/12
  *---------------------------------------------------------------------------------------------------------------------
  */
+#include "SprLog.h"
+#include "SprProcInfo.h"
 #include "SignalBusTable.h"
 #include "GeneralConversions.h"
-#include "SprLog.h"
 
 #define LOG_TAG "SignalBusT"
 
@@ -655,7 +656,8 @@ void SignalBusTable::DebugDumpSignalAll() const {
 
 void SignalBusTable::DebugDumpSignalKeys(const std::vector<std::string>& args) const {
     if (args.size() < 2) {
-        SPR_LOGI("Usage: DumpSignalKeys key1 key2 ...");
+        std::string procName = SprProcInfo::GetInstance()->GetProcName();
+        SPR_LOGI("Usage: echo DumpSignalKeys key1 key2 ... > /tmp/%s", procName.c_str());
         return;
     }
 
@@ -717,7 +719,7 @@ void SignalBusTable::DebugDumpAllRules() const {
 
     SPR_LOGI("                        Signal Subscription Rules (%02zu)                              ", rules.size());
     SPR_LOGI("---------------------------------------------------------------------------------------");
-    SPR_LOGI(" [ ID ]   RID   SID  TRIGGER   SNAPSHOT SCOPE           CHANNEL         KEY              ");
+    SPR_LOGI(" [ ID ]   RID   SID  TRIGGER   SNAPSHOT SCOPE           CHANNEL         KEY            ");
     SPR_LOGI("---------------------------------------------------------------------------------------");
 
     for (size_t idx = 0; idx < rules.size(); ++idx) {

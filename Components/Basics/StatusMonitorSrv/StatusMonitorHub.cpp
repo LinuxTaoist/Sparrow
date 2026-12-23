@@ -31,7 +31,7 @@ StatusMonitorHub::~StatusMonitorHub() {
 
 int32_t StatusMonitorHub::InitializeHub() {
     if (!mStatusMonitorManager) {
-        SPR_LOGE("StatusMonitorManager is nullptr!\n");
+        SPR_LOGE("StatusMonitorManager is nullptr!");
         return BINDER_STATUS_INVALID_ARGUMENT;
     }
 
@@ -39,7 +39,7 @@ int32_t StatusMonitorHub::InitializeHub() {
 
     int32_t ret = AddService(mSrvName);
     if (ret != BINDER_STATUS_OK) {
-        SPR_LOGE("AddService failed: %d\n", ret);
+        SPR_LOGE("AddService failed: %d", ret);
         return ret;
     }
 
@@ -80,7 +80,7 @@ int32_t StatusMonitorHub::OnTransact(Parcel& data, Parcel& reply) {
     int32_t cmd = 0;
     int32_t status = data.ReadInt32(cmd);
     if (status != BINDER_STATUS_OK) {
-        SPR_LOGE("Read cmd failed!\n");
+        SPR_LOGE("Read cmd failed!");
         return status;
     }
 
@@ -106,7 +106,7 @@ int32_t StatusMonitorHub::OnTransact(Parcel& data, Parcel& reply) {
             if (data.ReadInt32(moduleID) != 0 ||
                 data.ReadInt32(level) != 0 ||
                 data.ReadInt32(errCode) != 0) {
-                SPR_LOGE("Read filter failed!\n");
+                SPR_LOGE("Read filter failed!");
                 NONZERO_CHECK_RET(reply.WriteInt32(-1));
                 break;
             }
@@ -124,7 +124,7 @@ int32_t StatusMonitorHub::OnTransact(Parcel& data, Parcel& reply) {
             break;
         }
         default: {
-            SPR_LOGE("Unknown cmd: 0x%x\n", cmd);
+            SPR_LOGE("Unknown cmd: 0x%x", cmd);
             status = BINDER_STATUS_UNKNOWN_TRANSACTION;
             break;
         }

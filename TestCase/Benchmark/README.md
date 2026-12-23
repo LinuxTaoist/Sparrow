@@ -8,9 +8,11 @@ Benchmark 用来测主框架的性能和稳定性。
 - ThreadPool：1 秒固定负载任务提交与完成能力。
 - SprMsg：1 秒固定负载编解码往返能力。
 - Log：1 秒固定负载格式化能力。
+- Binder：1 秒固定负载同步 RPC 发送及服务端处理延迟。
+- SignalBus：1 秒固定负载写入及异步订阅回调性能。
 - Timer：定时器精度与误差（当前保持独立场景）。
 
-统一标准场景（非 Timer）：
+多数非 Timer 模块使用的统一标准场景：
 - Load1s200Ops
 - Load1s500Ops
 - Load1s1000Ops
@@ -24,6 +26,8 @@ Benchmark 用来测主框架的性能和稳定性。
 - [TestBenchmark_ThreadPool.cc](TestBenchmark_ThreadPool.cc)
 - [TestBenchmark_MQueue.cc](TestBenchmark_MQueue.cc)
 - [TestBenchmark_MQueueThread.cc](TestBenchmark_MQueueThread.cc)
+- [TestBenchmark_Binder.cc](TestBenchmark_Binder.cc)
+- [TestBenchmark_SignalBus.cc](TestBenchmark_SignalBus.cc)
 - [TestBenchmark_SprMsg.cc](TestBenchmark_SprMsg.cc)
 
 ## 2. 怎么跑
@@ -56,11 +60,20 @@ cd Release/Default/Bin
 # 只跑 MQueueThread 四档标准场景
 ./test_benchmark --gtest_filter=Core_SprObsMQThreadBench.Load1s*OpsDualThread
 
-# 只跑非 Timer 的统一四档场景
+# 只跑 Binder 四档标准场景
+./test_benchmark --gtest_filter=Core_BinderBench.Load1s*OpsDualThread
+
+# 只跑非 Timer 模块的四档标准场景
 ./test_benchmark --gtest_filter=*Load1s200Ops*:*Load1s500Ops*:*Load1s1000Ops*:*Load1s10000Ops*
 
 # 只跑 Timer
 ./test_benchmark --gtest_filter=Core_TimerBench.*
+
+# 只跑 SignalBus 客户端匀速写入场景
+./test_benchmark --gtest_filter=*Core_SignalBusBench*Load1sOps*
+
+# 只跑 SignalBus 服务端内部批量写入回调场景
+./test_benchmark --gtest_filter=*Core_SignalBusBench*ServerWriteCallback*
 ```
 
 ## 3. 怎么看结果
@@ -78,4 +91,3 @@ cd Release/Default/Bin
 - P99(us)：99 分位耗时，单位微秒。
 - Min(us) / Max(us)：最小 / 最大耗时，单位微秒。
 - Loss(%)：丢失率。
-
