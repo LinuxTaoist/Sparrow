@@ -490,14 +490,13 @@ int SignalBusInterface::SubscribeSignals(const std::vector<std::string>& keys,
 
     NONZERO_CHECK_RET(reqParcel.WriteInt32(static_cast<int32_t>(trigger)));
     NONZERO_CHECK_RET(reqParcel.WriteBool(withSnapshot));
+    std::unique_lock<std::mutex> eventLock(gEventMutex);
     NONZERO_CHECK_RET(pIBinder->Transact(reqParcel, rspParcel, 1000));
 
     int ret = 0;
     NONZERO_CHECK_RET(rspParcel.ReadInt32(ret));
     if (ret == 0) {
         NONZERO_CHECK_RET(rspParcel.ReadUint64(subscriptionId));
-
-        std::lock_guard<std::mutex> eventLock(gEventMutex);
         gSubscriptionCallbacks[subscriptionId] = callback;
     }
 

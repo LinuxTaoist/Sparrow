@@ -62,9 +62,18 @@ private:
         std::string key;
         std::string channel;
         std::vector<uint8_t> value;
+        std::vector<uint64_t> subscriberIds;
 
-        SNotifyTask(bool changed, const std::string& k, const std::string& ch, const std::vector<uint8_t>& val)
-            : isChanged(changed), key(k), channel(ch), value(val) {}
+        SNotifyTask(bool changed,
+                   const std::string& k,
+                   const std::string& ch,
+                   const std::vector<uint8_t>& val,
+                   const std::vector<uint64_t>& targets)
+            : isChanged(changed),
+              key(k),
+              channel(ch),
+              value(val),
+              subscriberIds(targets) {}
     };
 
     void StartNotifyWorker();
@@ -72,7 +81,10 @@ private:
     void EnqueueNotifyTask(const std::string& key,
                            const std::string& channel,
                            const std::vector<uint8_t>& value,
-                           bool isChanged);
+                           bool isChanged,
+                           uint64_t targetSubscriberId = 0);
+    int32_t EmitSnapshotTasks(uint64_t subscriptionId,
+                              const std::vector<SignalBusTable::SSignalValue>& snapshotSignals);
 
     void PostAEvent(uint32_t event, void* args = nullptr, uint32_t size = 0);
     void NotifySignalByRules(const std::vector<SNotifyTask>& tasks);

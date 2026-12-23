@@ -94,7 +94,8 @@ int32_t SignalBusHub::OnTransact(Parcel& data, Parcel& reply) {
             NONZERO_CHECK_RET(data.ReadString(channel));
             NONZERO_CHECK_RET(data.ReadInt32(valueType));
             NONZERO_CHECK_RET(data.ReadBytes(bytes));
-            SPR_LOGD("Set request channel=%s key=%s type=%d size=%zu", channel.c_str(), key.c_str(), valueType, bytes.size());
+            SPR_LOGD("Set request channel=%s key=%s type=%d size=%zu",
+                    channel.c_str(), key.c_str(), valueType, bytes.size());
 
             ret = mSignalBusManager->SetSignalValue(key, bytes, channel);
             NONZERO_CHECK_RET(reply.WriteInt32(ret));
@@ -144,10 +145,10 @@ int32_t SignalBusHub::OnTransact(Parcel& data, Parcel& reply) {
 
             uint64_t subscriptionId = 0;
             ret = mSignalBusManager->SubscribeSignals(keys,
-                                                    subscriptionId,
-                                                    channels,
-                                                    static_cast<ESignalNotifyTrigger>(trigger),
-                                                    withSnapshot);
+                                                      subscriptionId,
+                                                      channels,
+                                                      static_cast<ESignalNotifyTrigger>(trigger),
+                                                      withSnapshot);
             NONZERO_CHECK_RET(reply.WriteInt32(ret));
             if (ret == 0) {
                 NONZERO_CHECK_RET(reply.WriteUint64(subscriptionId));

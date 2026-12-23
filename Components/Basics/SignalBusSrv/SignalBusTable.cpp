@@ -105,7 +105,24 @@ int32_t SignalBusTable::SubscribeSignals(const std::vector<std::string>& keys,
                                          const std::vector<std::string>& channels,
                                          ESignalNotifyTrigger trigger,
                                          bool withSnapshot,
-                                         uint64_t& subscriptionId) {
+                                         uint64_t& subscriptionId,
+                                         std::vector<SSignalValue>& snapshotSignals) {
+    snapshotSignals.clear();
+    std::vector<uint64_t> createdRuleIds;
+    int32_t ret = SubscribeSignalsWithRuleIds(keys, channels, trigger, withSnapshot, subscriptionId, createdRuleIds);
+    if (ret != 0 || !withSnapshot) {
+        return ret;
+    }
+
+    return CollectSnapshotByRules(subscriptionId, createdRuleIds, snapshotSignals);
+}
+
+int32_t SignalBusTable::SubscribeSignalsWithRuleIds(const std::vector<std::string>& keys,
+                                                    const std::vector<std::string>& channels,
+                                                    ESignalNotifyTrigger trigger,
+                                                    bool withSnapshot,
+                                                    uint64_t& subscriptionId,
+                                                    std::vector<uint64_t>& createdRuleIds) {
     if (trigger < NOTIFY_TRIGGER_UPDATE || trigger >= NOTIFY_TRIGGER_BUTT) {
         return -1;
     }
@@ -135,7 +152,7 @@ int32_t SignalBusTable::SubscribeSignals(const std::vector<std::string>& keys,
     }
 
     uint64_t subscriberId = GenerateRuleId();
-    std::vector<uint64_t> createdRuleIds;
+    createdRuleIds.clear();
     for (const SRuleInput& input : ruleInputs) {
         uint64_t ruleId = GenerateRuleId();
         SSubscribeRule rule(ruleId,
@@ -165,7 +182,29 @@ int32_t SignalBusTable::AddSubscribeSignals(uint64_t subscriptionId,
                                             const std::vector<KCPairType>& keyChannels,
                                             ESignalNotifyTrigger trigger,
                                             bool withSnapshot,
-                                            size_t& addedCount) {
+                                            size_t& addedCount,
+                                            std::vector<SSignalValue>& snapshotSignals) {
+    snapshotSignals.clear();
+    std::vector<uint64_t> createdRuleIds;
+    int32_t ret = AddSubscribeSignalsWithRuleIds(subscriptionId,
+                                                 keyChannels,
+                                                 trigger,
+                                                 withSnapshot,
+                                                 addedCount,
+                                                 createdRuleIds);
+    if (ret != 0 || !withSnapshot) {
+        return ret;
+    }
+
+    return CollectSnapshotByRules(subscriptionId, createdRuleIds, snapshotSignals);
+}
+
+int32_t SignalBusTable::AddSubscribeSignalsWithRuleIds(uint64_t subscriptionId,
+                                                       const std::vector<KCPairType>& keyChannels,
+                                                       ESignalNotifyTrigger trigger,
+                                                       bool withSnapshot,
+                                                       size_t& addedCount,
+                                                       std::vector<uint64_t>& createdRuleIds) {
     if (subscriptionId == 0 || keyChannels.empty()) {
         return -1;
     }
@@ -190,7 +229,7 @@ int32_t SignalBusTable::AddSubscribeSignals(uint64_t subscriptionId,
                                               trigger, input.channel, input.key, withSnapshot));
     }
 
-    std::vector<uint64_t> createdRuleIds;
+    createdRuleIds.clear();
     createdRuleIds.reserve(pendingRules.size());
     for (const SSubscribeRule& rule : pendingRules) {
         if (AddSubscribeRule(rule) != 0) {
@@ -376,6 +415,66 @@ int32_t SignalBusTable::MatchNotifySubscribers(const std::string& key,
     return 0;
 }
 
+int32_t SignalBusTable::CollectSnapshotByRules(uint64_t subscriberId,
+                                               const std::vector<uint64_t>& ruleIds,
+                                               std::vector<SSignalValue>& snapshotSignals) const {
+    snapshotSignals.clear();
+    if (subscriberId == 0 || ruleIds.empty()) {
+        return -1;
+    }
+
+    std::vector<SSubscribeRule> selectedRules;
+    {
+        std::lock_guard<std::mutex> lock(mRuleMutex);
+        selectedRules.reserve(ruleIds.size());
+        for (uint64_t ruleId : ruleIds) {
+            auto ruleIt = mRuleTable.find(ruleId);
+            if (ruleIt == mRuleTable.end() ||
+                ruleIt->second.subscriberId != subscriberId) {
+                continue;
+            }
+
+            selectedRules.push_back(ruleIt->second);
+        }
+    }
+
+    if (selectedRules.empty()) {
+        return 0;
+    }
+
+    std::vector<SSignalValue> allSignals;
+    {
+        std::lock_guard<std::mutex> lock(mSignalMutex);
+        for (const auto& channelItem : mSignalStore) {
+            for (const auto& keyItem : channelItem.second) {
+                allSignals.emplace_back(channelItem.first, keyItem.first, keyItem.second);
+            }
+        }
+    }
+
+    std::set<std::string> seen;
+    for (const SSignalValue& signal : allSignals) {
+        bool matched = false;
+        for (const SSubscribeRule& rule : selectedRules) {
+            if (IsSignalMatchedByRule(rule, signal.key, signal.channel)) {
+                matched = true;
+                break;
+            }
+        }
+
+        if (!matched) {
+            continue;
+        }
+
+        std::string dedupKey = signal.channel + "\n" + signal.key;
+        if (seen.insert(dedupKey).second) {
+            snapshotSignals.push_back(signal);
+        }
+    }
+
+    return 0;
+}
+
 bool SignalBusTable::CheckRuleValid(const SSubscribeRule& rule) const {
     if (rule.ruleId == 0 || rule.subscriberId == 0) {
         return false;
@@ -476,6 +575,25 @@ bool SignalBusTable::IsRuleMatchedByDeleteItem(const SSubscribeRule& rule,
     return rule.scopeType == SUB_SCOPE_CHANNEL_KEY && rule.key == key && rule.channel == channel;
 }
 
+bool SignalBusTable::IsSignalMatchedByRule(const SSubscribeRule& rule,
+                                           const std::string& key,
+                                           const std::string& channel) const {
+    if (key.empty()) {
+        return false;
+    }
+
+    switch (rule.scopeType) {
+        case SUB_SCOPE_CHANNEL_ONLY:
+            return rule.channel == channel;
+        case SUB_SCOPE_KEY_ONLY:
+            return rule.key == key;
+        case SUB_SCOPE_CHANNEL_KEY:
+            return rule.key == key && rule.channel == channel;
+        default:
+            return false;
+    }
+}
+
 int32_t SignalBusTable::GetRuleIndexKey(const SSubscribeRule& rule, std::string& indexKey) const {
     indexKey.clear();
     switch (rule.scopeType) {
@@ -521,15 +639,15 @@ void SignalBusTable::DebugDumpSignalAll() const {
 
     SPR_LOGI("                      Show Signal Keys (%02zu)                                         ", signals.size());
     SPR_LOGI("---------------------------------------------------------------------------------------");
-    SPR_LOGI(" [ID] CHANNEL         KEY                       VALUE(HEX)                             ");
+    SPR_LOGI(" [ ID ] CHANNEL         KEY                          VALUE(HEX)                        ");
     SPR_LOGI("---------------------------------------------------------------------------------------");
 
     for (size_t i = 0; i < signals.size(); ++i) {
         const SSignalValue& item = signals[i];
-        const char* channel = item.channel.empty() ? "-" : item.channel.c_str();
+        std::string channelText = item.channel.empty() ? "-" : item.channel;
         std::string valueHex = GeneralConversions::ToHexString(item.value);
         std::string keyText = item.key + "[" + std::to_string(item.value.size()) + "]";
-        SPR_LOGI(" [%02zu] %-15s %-24s  %s", i + 1, channel, keyText.c_str(), valueHex.c_str());
+        SPR_LOGI(" [%04zu] %-15s %-27s  %-50.50s", i + 1, channelText.c_str(), keyText.c_str(), valueHex.c_str());
     }
 
     SPR_LOGI("---------------------------------------------------------------------------------------");
@@ -553,7 +671,7 @@ void SignalBusTable::DebugDumpSignalKeys(const std::vector<std::string>& args) c
 
     SPR_LOGI("                      Show Signal Keys (%02zu)                                         ", args.size() - 1);
     SPR_LOGI("---------------------------------------------------------------------------------------");
-    SPR_LOGI(" [ID] CHANNEL         KEY                       VALUE(HEX)                             ");
+    SPR_LOGI(" [ ID ] CHANNEL         KEY                          VALUE(HEX)                        ");
     SPR_LOGI("---------------------------------------------------------------------------------------");
 
     for (size_t i = 1; i < args.size(); ++i) {
@@ -568,12 +686,12 @@ void SignalBusTable::DebugDumpSignalKeys(const std::vector<std::string>& args) c
             const char* channelText = item.channel.empty() ? "-" : item.channel.c_str();
             std::string valueHex = GeneralConversions::ToHexString(item.value);
             std::string keyText = item.key + "[" + std::to_string(item.value.size()) + "]";
-            SPR_LOGI(" [%02zu] %-15s %-24s  %s", i, channelText, keyText.c_str(), valueHex.c_str());
+            SPR_LOGI(" [%04zu] %-15s %-27s  %s", i, channelText, keyText.c_str(), valueHex.c_str());
         }
 
         if (!found) {
             std::string keyText = key + "[0]";
-            SPR_LOGI(" [%02zu] %-15s %-24s  %s", i, "-", keyText.c_str(), "-");
+            SPR_LOGI(" [%04zu] %-15s %-27s  %-50.50s", i, "-", keyText.c_str(), "-");
         }
     }
 
@@ -599,7 +717,7 @@ void SignalBusTable::DebugDumpAllRules() const {
 
     SPR_LOGI("                        Signal Subscription Rules (%02zu)                              ", rules.size());
     SPR_LOGI("---------------------------------------------------------------------------------------");
-    SPR_LOGI(" [ID]   RID   SID  TRIGGER   SNAPSHOT SCOPE           CHANNEL         KEY              ");
+    SPR_LOGI(" [ ID ]   RID   SID  TRIGGER   SNAPSHOT SCOPE           CHANNEL         KEY              ");
     SPR_LOGI("---------------------------------------------------------------------------------------");
 
     for (size_t idx = 0; idx < rules.size(); ++idx) {
@@ -619,7 +737,7 @@ void SignalBusTable::DebugDumpAllRules() const {
         std::string keyText      = rule.key.empty()     ? "*" : rule.key;
         std::string snapshotText = rule.withSnapshot ? "YES" : "NO";
 
-        SPR_LOGI(" [%02zu] %5llu %5llu  %-9s %-8s %-15s %-15s %s",
+        SPR_LOGI(" [%04zu] %5llu %5llu  %-9s %-8s %-15s %-15s %s",
                  idx + 1,
                  static_cast<unsigned long long>(rule.ruleId),
                  static_cast<unsigned long long>(rule.subscriberId),

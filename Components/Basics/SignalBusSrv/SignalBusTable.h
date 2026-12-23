@@ -36,9 +36,7 @@ public:
         std::string key;
         std::vector<uint8_t> value;
 
-        SSignalValue(const std::string& channelValue,
-                     const std::string& keyValue,
-                     const std::vector<uint8_t>& valueValue)
+        SSignalValue(const std::string& channelValue, const std::string& keyValue, const std::vector<uint8_t>& valueValue)
             : channel(channelValue), key(keyValue), value(valueValue) {
         }
     };
@@ -53,12 +51,12 @@ public:
         }
 
         SSubscribeRule(uint64_t ruleIdValue,
-            uint64_t subscriberIdValue,
-            ESubscribeScope scopeTypeValue,
-            ESignalNotifyTrigger triggerTypeValue,
-            const std::string& channelValue,
-            const std::string& keyValue,
-            bool withSnapshotValue)
+                       uint64_t subscriberIdValue,
+                       ESubscribeScope scopeTypeValue,
+                       ESignalNotifyTrigger triggerTypeValue,
+                       const std::string& channelValue,
+                       const std::string& keyValue,
+                       bool withSnapshotValue)
             : ruleId(ruleIdValue),
               subscriberId(subscriberIdValue),
               scopeType(scopeTypeValue),
@@ -97,16 +95,18 @@ public:
     int32_t ClearSignalByKey(const std::vector<std::string>& keys);
 
     int32_t SubscribeSignals(const std::vector<std::string>& keys,
-                            const std::vector<std::string>& channels,
-                            ESignalNotifyTrigger trigger,
-                            bool withSnapshot,
-                            uint64_t& subscriptionId);
+                             const std::vector<std::string>& channels,
+                             ESignalNotifyTrigger trigger,
+                             bool withSnapshot,
+                             uint64_t& subscriptionId,
+                             std::vector<SSignalValue>& snapshotSignals);
 
     int32_t AddSubscribeSignals(uint64_t subscriptionId,
                                 const std::vector<KCPairType>& keyChannels,
                                 ESignalNotifyTrigger trigger,
                                 bool withSnapshot,
-                                size_t& addedCount);
+                                size_t& addedCount,
+                                std::vector<SSignalValue>& snapshotSignals);
 
     int32_t DelSubscribeSignals(uint64_t subscriptionId,
                                 const std::vector<KCPairType>& keyChannels,
@@ -141,10 +141,30 @@ private:
     bool IsRuleMatchedByDeleteItem(const SSubscribeRule& rule,
                                    const std::string& key,
                                    const std::string& channel) const;
+    bool IsSignalMatchedByRule(const SSubscribeRule& rule,
+                               const std::string& key,
+                               const std::string& channel) const;
 
     uint64_t GenerateRuleId();
+    int32_t SubscribeSignalsWithRuleIds(const std::vector<std::string>& keys,
+                                        const std::vector<std::string>& channels,
+                                        ESignalNotifyTrigger trigger,
+                                        bool withSnapshot,
+                                        uint64_t& subscriptionId,
+                                        std::vector<uint64_t>& createdRuleIds);
+    int32_t AddSubscribeSignalsWithRuleIds(uint64_t subscriptionId,
+                                           const std::vector<KCPairType>& keyChannels,
+                                           ESignalNotifyTrigger trigger,
+                                           bool withSnapshot,
+                                           size_t& addedCount,
+                                           std::vector<uint64_t>& createdRuleIds);
+
     int32_t AddSubscribeRule(const SSubscribeRule& rule);
     int32_t DelSubscribeRule(uint64_t ruleId);
+    int32_t CollectSnapshotByRules(uint64_t subscriberId,
+                                   const std::vector<uint64_t>& ruleIds,
+                                   std::vector<SSignalValue>& snapshotSignals) const;
+
     int32_t GetRuleIndexKey(const SSubscribeRule& rule, std::string& indexKey) const;
     int32_t ParseRuleInput(const std::string& key, const std::string& channel, SRuleInput& input) const;
 

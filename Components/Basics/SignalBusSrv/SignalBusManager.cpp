@@ -86,7 +86,7 @@ int32_t SignalBusManager::SetSignalValue(const std::string& key,
     if (key.empty() ||
         key.size() > SIGNAL_KEY_MAX_SIZE ||
         value.size() > SIGNAL_VALUE_MAX_SIZE) {
-        SPR_LOGE("Invalid parameter! (channel = %s, key = %s, value size = %zu)", channel.c_str(), key.c_str(), value.size());
+        SPR_LOGE("Invalid parameter! (channel = %s, key = %s[%zu])", channel.c_str(), key.c_str(), value.size());
         return -1;
     }
 
@@ -100,8 +100,9 @@ int32_t SignalBusManager::SetSignalValue(const std::string& key,
     }
 
     if (mDebugPrint) {
-        SPR_LOGD("[SigBus][Set] [CH:%-12.12s] [Key:%-32.32s] [LEN:%4zu] [VAL:%-20.20s%3s] [%c]", channel.c_str(),
-            key.c_str(), value.size(), hexStrng.c_str(), hexStrng.size() > 20 ? "..." : "", isChanged ? '+' : '=');
+        SPR_LOGD("[SigBus][Set] [CH:%-12.12s] [Key:%-32.32s] [LEN:%4zu] [VAL:%-20.20s%3s] [%c]",
+            channel.c_str(), key.c_str(), value.size(), hexStrng.c_str(),
+            hexStrng.size() > 20 ? "..." : "", isChanged ? '+' : '=');
     }
 
     EnqueueNotifyTask(key, channel, value, isChanged);
@@ -124,11 +125,25 @@ int32_t SignalBusManager::SubscribeSignals(const std::vector<std::string>& keys,
                                            const std::vector<std::string>& channels,
                                            ESignalNotifyTrigger trigger,
                                            bool withSnapshot) {
-
-    int32_t ret = mSignalTable.SubscribeSignals(keys, channels, trigger, withSnapshot, subscriptionId);
+    std::vector<SignalBusTable::SSignalValue> snapshotSignals;
+    int32_t ret = mSignalTable.SubscribeSignals(keys,
+                                                channels,
+                                                trigger,
+                                                withSnapshot,
+                                                subscriptionId,
+                                                snapshotSignals);
     if (ret != 0) {
         SPR_LOGE("Subscribe fail! ret=%d", ret);
         return -1;
+    }
+
+    if (withSnapshot) {
+        ret = EmitSnapshotTasks(subscriptionId, snapshotSignals);
+        if (ret != 0) {
+            SPR_LOGE("Subscribe snapshot fail! id=%llu ret=%d",
+                     static_cast<unsigned long long>(subscriptionId), ret);
+            return -1;
+        }
     }
 
     size_t count = 0;
@@ -141,10 +156,8 @@ int32_t SignalBusManager::SubscribeSignals(const std::vector<std::string>& keys,
     }
 
     SPR_LOGI("Subscribe success, subscriptionId=%llu count=%zu trigger=%d snapshot=%d",
-             static_cast<unsigned long long>(subscriptionId),
-             count,
-             static_cast<int32_t>(trigger),
-             static_cast<int32_t>(withSnapshot));
+        static_cast<unsigned long long>(subscriptionId), count, static_cast<int32_t>(trigger),
+        static_cast<int32_t>(withSnapshot));
     return 0;
 }
 
@@ -169,40 +182,43 @@ int32_t SignalBusManager::AddSubscribeSignal(uint64_t subscriptionId,
                                              ESignalNotifyTrigger trigger,
                                              bool withSnapshot) {
     size_t addedCount = 0;
+    std::vector<SignalBusTable::SSignalValue> snapshotSignals;
     int32_t ret = mSignalTable.AddSubscribeSignals(subscriptionId,
                                                    keyChannels,
                                                    trigger,
                                                    withSnapshot,
-                                                   addedCount);
+                                                   addedCount,
+                                                   snapshotSignals);
     if (ret != 0) {
-        SPR_LOGE("Add subscribe signal fail! id=%llu ret=%d",
-                 static_cast<unsigned long long>(subscriptionId),
-                 ret);
+        SPR_LOGE("Add subscribe signal fail! id=%llu ret=%d", static_cast<unsigned long long>(subscriptionId), ret);
         return -1;
     }
 
+    if (withSnapshot) {
+        ret = EmitSnapshotTasks(subscriptionId, snapshotSignals);
+        if (ret != 0) {
+            SPR_LOGE("Add subscribe snapshot fail! id=%llu ret=%d",
+                    static_cast<unsigned long long>(subscriptionId), ret);
+            return -1;
+        }
+    }
+
     SPR_LOGI("Add subscribe signal success, id=%llu addCount=%zu trigger=%d snapshot=%d",
-             static_cast<unsigned long long>(subscriptionId),
-             addedCount,
-             static_cast<int32_t>(trigger),
-             static_cast<int32_t>(withSnapshot));
+            static_cast<unsigned long long>(subscriptionId), addedCount,
+            static_cast<int32_t>(trigger), static_cast<int32_t>(withSnapshot));
     return 0;
 }
 
-int32_t SignalBusManager::DelSubscribeSignal(uint64_t subscriptionId,
-    const std::vector<KCPairType>& keyChannels) {
+int32_t SignalBusManager::DelSubscribeSignal(uint64_t subscriptionId, const std::vector<KCPairType>& keyChannels) {
     size_t removeCount = 0;
     int32_t ret = mSignalTable.DelSubscribeSignals(subscriptionId, keyChannels, removeCount);
     if (ret != 0) {
-        SPR_LOGE("Delete subscribe signals fail! id=%llu ret=%d",
-                 static_cast<unsigned long long>(subscriptionId),
-                 ret);
+        SPR_LOGE("Delete subscribe signals fail! id=%llu ret=%d", static_cast<unsigned long long>(subscriptionId), ret);
         return -1;
     }
 
     SPR_LOGI("Delete subscribe signals success, id=%llu removeCount=%zu",
-             static_cast<unsigned long long>(subscriptionId),
-             removeCount);
+                static_cast<unsigned long long>(subscriptionId), removeCount);
     return 0;
 }
 
@@ -243,11 +259,11 @@ void SignalBusManager::StartNotifyWorker() {
                 }
 
                 if (mRun) {
-                    mNotifyCv.wait_for(notifyLock,
-                                       std::chrono::milliseconds(notifyBatchIntervalMs),
-                                       [this, notifyBatchMaxCount]() {
-                                           return !mRun || mNotifyQueue.size() >= notifyBatchMaxCount;
-                                       });
+                    mNotifyCv.wait_for(
+                        notifyLock, std::chrono::milliseconds(notifyBatchIntervalMs),
+                        [this, notifyBatchMaxCount]() {
+                            return !mRun || mNotifyQueue.size() >= notifyBatchMaxCount;
+                        });
                 }
 
                 localQueue.swap(mNotifyQueue);
@@ -281,14 +297,26 @@ void SignalBusManager::StopNotifyWorker() {
 void SignalBusManager::EnqueueNotifyTask(const std::string& key,
                                          const std::string& channel,
                                          const std::vector<uint8_t>& value,
-                                         bool isChanged) {
+                                         bool isChanged,
+                                         uint64_t targetSubscriberId) {
+    std::vector<uint64_t> subscriberIds;
+    if (targetSubscriberId != 0) {
+        subscriberIds.push_back(targetSubscriberId);
+    } else {
+        int32_t ret = mSignalTable.MatchNotifySubscribers(key, channel, isChanged, subscriberIds);
+        if (ret != 0) {
+            SPR_LOGE("Match rules fail! channel=%s key=%s ret=%d", channel.c_str(), key.c_str(), ret);
+            return;
+        }
+    }
+
     {
         std::lock_guard<std::mutex> notifyLock(mNotifyMutex);
         if (!mRun) {
             return;
         }
 
-        SNotifyTask task{isChanged, key, channel, value};
+        SNotifyTask task{isChanged, key, channel, value, subscriberIds};
         mNotifyQueue.push_back(task);
     }
 
@@ -307,16 +335,6 @@ void SignalBusManager::NotifySignalByRules(const std::vector<SNotifyTask>& tasks
     };
 
     for (const SNotifyTask& task : tasks) {
-        std::vector<uint64_t> subscriberIds;
-        int32_t ret = mSignalTable.MatchNotifySubscribers(task.key,
-                                                          task.channel,
-                                                          task.isChanged,
-                                                          subscriberIds);
-        if (ret != 0) {
-            SPR_LOGE("Match rules fail! channel=%s key=%s ret=%d", task.channel.c_str(), task.key.c_str(), ret);
-            continue;
-        }
-
         if (task.channel.size() > SBUS_CHANNEL_MAX_SIZE ||
             task.key.size() > SBUS_KEY_MAX_SIZE         ||
             task.value.size() > SBUS_VALUE_MAX_SIZE) {
@@ -325,7 +343,7 @@ void SignalBusManager::NotifySignalByRules(const std::vector<SNotifyTask>& tasks
             continue;
         }
 
-        for (uint64_t subscriptionId : subscriberIds) {
+        for (uint64_t subscriptionId : task.subscriberIds) {
             if (packet.num >= SBUS_MAX_ITEMS) {
                 postPacket();
             }
@@ -351,6 +369,19 @@ void SignalBusManager::NotifySignalByRules(const std::vector<SNotifyTask>& tasks
     }
 
     postPacket();
+}
+
+int32_t SignalBusManager::EmitSnapshotTasks(uint64_t subscriptionId,
+        const std::vector<SignalBusTable::SSignalValue>& snapshotSignals) {
+    if (subscriptionId == 0) {
+        return -1;
+    }
+
+    for (const SignalBusTable::SSignalValue& item : snapshotSignals) {
+        EnqueueNotifyTask(item.key, item.channel, item.value, true, subscriptionId);
+    }
+
+    return 0;
 }
 
 void SignalBusManager::MsgRespondPowerStartup(const SprMsg& msg) {

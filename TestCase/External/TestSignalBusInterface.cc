@@ -319,7 +319,7 @@ TEST_F(External_SignalBusInterface, SetGetRoundTrip) {
 }
 
 TEST_F(External_SignalBusInterface, SetGetTypedValues) {
-    const std::string channel = "typed_roundtrip_channel";
+    const std::string channel = "typed_ch";
     const std::string text = std::string("signal\0value", 12);
     std::string textOut;
     ASSERT_EQ(mApi->SetSignalValue("typed_string", text, channel), 0);
@@ -396,8 +396,8 @@ TEST_F(External_SignalBusInterface, SetGetTypedValues) {
 // 用例说明：同一 key 在默认及不同 channel 中的值相互独立。
 TEST_F(External_SignalBusInterface, SetGetChannelValues) {
     const std::string key = "channel_roundtrip_key";
-    const std::string channelA = "roundtrip_channel_a";
-    const std::string channelB = "roundtrip_channel_b";
+    const std::string channelA = "rt_ch_a";
+    const std::string channelB = "rt_ch_b";
     const std::vector<uint8_t> defaultValue{0x11};
     const std::vector<uint8_t> valueA{0x22};
     const std::vector<uint8_t> valueB{0x33};
@@ -415,22 +415,22 @@ TEST_F(External_SignalBusInterface, SetGetChannelValues) {
     EXPECT_EQ(out, valueB);
     ASSERT_EQ(mApi->GetSignalValue(key, out, ""), 0);
     EXPECT_EQ(out, defaultValue);
-    EXPECT_NE(mApi->GetSignalValue(key, out, "roundtrip_missing_channel"), 0);
+    EXPECT_NE(mApi->GetSignalValue(key, out, "missing_ch"), 0);
     EXPECT_NE(mApi->SetSignalValue("", valueA, channelA), 0);
     EXPECT_NE(mApi->GetSignalValue("", out, channelA), 0);
 }
 
 // 用例说明：同一 key 按 channel 增删订阅，通知只来自仍匹配的 channel。
 TEST_F(External_SignalBusInterface, AddDeleteChannelSubscriptions) {
-    const std::string key = "channel_subscription_key";
-    const std::string channelA = "subscription_channel_a";
-    const std::string channelB = "subscription_channel_b";
+    const std::string key = "ch_subscription_key";
+    const std::string channelA = "sub_ch_a";
+    const std::string channelB = "sub_ch_b";
     const std::vector<uint8_t> before{0x41};
     const std::vector<uint8_t> after{0x42};
     const std::vector<uint8_t> restored{0x43};
 
     uint64_t id = 0;
-    ASSERT_EQ(mApi->SubscribeSignals({"channel_subscription_base"}, OnSignalEventCallback, id), 0);
+    ASSERT_EQ(mApi->SubscribeSignals({"ch_sub_base"}, OnSignalEventCallback, id), 0);
     ASSERT_EQ(mApi->AddSubscribeSignal(id, {{key, channelA}, {key, channelB}}), 0);
     ResetNotifyState();
     ASSERT_EQ(mApi->SetSignalValue(key, before, channelA), 0);
@@ -489,7 +489,7 @@ TEST_F(External_SignalBusInterface, ParameterValidation) {
 TEST_F(External_SignalBusInterface, AddDelSubscribeSignals) {
     const std::string baseKey = "add_del_base_key";
     const std::string addedKey = "add_del_added_key";
-    const std::string invalidBatchKey = "add_del_invalid_batch_key";
+    const std::string invalidBatchKey = "add_del_bad_key";
     const std::vector<uint8_t> value{0x71};
 
     uint64_t subscriptionId = 0;
@@ -802,6 +802,257 @@ TEST_F(External_SignalBusInterface, SubscribeUnsubscribeScopes) {
     EXPECT_EQ(mApi->UnsubscribeSignals(idChannelAll), 0);
 }
 
+// 用例说明：CHANGE 触发模式首次订阅仍应收到当前值，且只返回本次 channel-key 范围。
+TEST_F(External_SignalBusInterface, SubscribeSnapshotMatchesChannelKeyAndChangeTrigger) {
+    const std::string channel = "snap_ck";
+    const std::string otherChannel = "snap_ck_x";
+    const std::string keyA = "snapshot_ck_key_a";
+    const std::string keyB = "snapshot_ck_key_b";
+    const std::string otherKey = "snapshot_ck_other_key";
+    const std::vector<uint8_t> valueA{0x11};
+    const std::vector<uint8_t> valueB{0x22, 0x23};
+
+    ASSERT_EQ(mApi->SetSignalValue(keyA, valueA, channel), 0);
+    ASSERT_EQ(mApi->SetSignalValue(keyB, valueB, channel), 0);
+    ASSERT_EQ(mApi->SetSignalValue(otherKey, {0x33}, channel), 0);
+    ASSERT_EQ(mApi->SetSignalValue(keyA, {0x44}, otherChannel), 0);
+    ResetNotifyState();
+
+    uint64_t subscriptionId = 0;
+    ASSERT_EQ(mApi->SubscribeSignals({keyA, keyB},
+                                     OnSignalEventCallback,
+                                     subscriptionId,
+                                     {channel},
+                                     NOTIFY_TRIGGER_CHANGE,
+                                     true),
+              0);
+    ASSERT_NE(subscriptionId, 0U);
+    EXPECT_TRUE(WaitNotifyCountExact(gNotifyCount, 2));
+
+    std::vector<SNotifyRecord> records = CopyNotifyRecords(false);
+    ASSERT_EQ(records.size(), 2U);
+    EXPECT_TRUE(HasChannelRecord(records, channel, keyA, valueA));
+    EXPECT_TRUE(HasChannelRecord(records, channel, keyB, valueB));
+    EXPECT_FALSE(HasChannelRecord(records, channel, otherKey, {0x33}));
+    EXPECT_FALSE(HasChannelRecord(records, otherChannel, keyA, {0x44}));
+
+    EXPECT_EQ(mApi->UnsubscribeSignals(subscriptionId), 0);
+}
+
+// 用例说明：仅传 keys 时快照跨所有 channel，但不包含未订阅 key。
+TEST_F(External_SignalBusInterface, SubscribeSnapshotMatchesKeyOnlyAcrossChannels) {
+    const std::string key = "snapshot_key_global";
+    const std::string otherKey = "snap_kg_other";
+    const std::string channelA = "snap_key_a";
+    const std::string channelB = "snap_key_b";
+    const std::vector<uint8_t> valueA{0x51};
+    const std::vector<uint8_t> valueB{0x52, 0x53};
+
+    ASSERT_EQ(mApi->SetSignalValue(key, valueA, channelA), 0);
+    ASSERT_EQ(mApi->SetSignalValue(key, valueB, channelB), 0);
+    ASSERT_EQ(mApi->SetSignalValue(otherKey, {0x54}, channelA), 0);
+    ResetNotifyState();
+
+    uint64_t subscriptionId = 0;
+    ASSERT_EQ(mApi->SubscribeSignals({key}, OnSignalEventCallback, subscriptionId,
+                                     {}, NOTIFY_TRIGGER_UPDATE, true), 0);
+    ASSERT_NE(subscriptionId, 0U);
+    EXPECT_TRUE(WaitNotifyCountExact(gNotifyCount, 2));
+
+    std::vector<SNotifyRecord> records = CopyNotifyRecords(false);
+    ASSERT_EQ(records.size(), 2U);
+    EXPECT_TRUE(HasChannelRecord(records, channelA, key, valueA));
+    EXPECT_TRUE(HasChannelRecord(records, channelB, key, valueB));
+    EXPECT_FALSE(HasRecord(records, otherKey, {0x54}));
+
+    EXPECT_EQ(mApi->UnsubscribeSignals(subscriptionId), 0);
+}
+
+// 用例说明：仅传 channels 时快照包含指定 channel 的所有 key，不包含其他 channel。
+TEST_F(External_SignalBusInterface, SubscribeSnapshotMatchesChannelOnly) {
+    const std::string channelA = "snap_ch_a";
+    const std::string channelB = "snap_ch_b";
+    const std::string otherChannel = "snap_ch_x";
+    const std::string keyA = "snapshot_channel_key_a";
+    const std::string keyB = "snapshot_channel_key_b";
+    const std::string keyC = "snapshot_channel_key_c";
+    const std::vector<uint8_t> valueA{0x61};
+    const std::vector<uint8_t> valueB{0x62, 0x63};
+    const std::vector<uint8_t> valueC{0x64};
+
+    ASSERT_EQ(mApi->SetSignalValue(keyA, valueA, channelA), 0);
+    ASSERT_EQ(mApi->SetSignalValue(keyB, valueB, channelA), 0);
+    ASSERT_EQ(mApi->SetSignalValue(keyC, valueC, channelB), 0);
+    ASSERT_EQ(mApi->SetSignalValue(keyA, {0x65}, otherChannel), 0);
+    ResetNotifyState();
+
+    uint64_t subscriptionId = 0;
+    ASSERT_EQ(mApi->SubscribeSignals({}, OnSignalEventCallback, subscriptionId,
+                                     {channelA, channelB}, NOTIFY_TRIGGER_UPDATE, true), 0);
+    ASSERT_NE(subscriptionId, 0U);
+    EXPECT_TRUE(WaitNotifyCountExact(gNotifyCount, 3));
+
+    std::vector<SNotifyRecord> records = CopyNotifyRecords(false);
+    ASSERT_EQ(records.size(), 3U);
+    EXPECT_TRUE(HasChannelRecord(records, channelA, keyA, valueA));
+    EXPECT_TRUE(HasChannelRecord(records, channelA, keyB, valueB));
+    EXPECT_TRUE(HasChannelRecord(records, channelB, keyC, valueC));
+    EXPECT_FALSE(HasChannelRecord(records, otherChannel, keyA, {0x65}));
+
+    EXPECT_EQ(mApi->UnsubscribeSignals(subscriptionId), 0);
+}
+
+// 用例说明：withSnapshot=false 不回放已有值，但订阅建立后的 set 仍正常通知。
+TEST_F(External_SignalBusInterface, SubscribeWithoutSnapshotDoesNotReplay) {
+    const std::string key = "snapshot_disabled_key";
+    const std::vector<uint8_t> oldValue{0x71};
+    const std::vector<uint8_t> newValue{0x72};
+    ASSERT_EQ(mApi->SetSignalValue(key, oldValue), 0);
+    ResetNotifyState();
+
+    uint64_t subscriptionId = 0;
+    ASSERT_EQ(mApi->SubscribeSignals({key}, OnSignalEventCallback, subscriptionId,
+                                     {}, NOTIFY_TRIGGER_UPDATE, false), 0);
+    ASSERT_NE(subscriptionId, 0U);
+    EXPECT_TRUE(WaitNoMoreNotify(gNotifyCount, 0));
+
+    ASSERT_EQ(mApi->SetSignalValue(key, newValue), 0);
+    EXPECT_TRUE(WaitNotifyCountExact(gNotifyCount, 1));
+    std::vector<SNotifyRecord> records = CopyNotifyRecords(false);
+    ASSERT_EQ(records.size(), 1U);
+    EXPECT_TRUE(HasRecord(records, key, newValue));
+
+    EXPECT_EQ(mApi->UnsubscribeSignals(subscriptionId), 0);
+}
+
+// 用例说明：增量订阅快照只返回新增规则命中的值，重复新增范围不重复回调。
+TEST_F(External_SignalBusInterface, AddSubscribeSnapshotOnlyAddedScope) {
+    const std::string channel = "snap_add";
+    const std::string otherChannel = "snap_add_x";
+    const std::string oldKey = "snapshot_add_old_key";
+    const std::string addedKey = "snapshot_add_new_key";
+    const std::vector<uint8_t> oldValue{0x81};
+    const std::vector<uint8_t> addedValue{0x82, 0x83};
+
+    ASSERT_EQ(mApi->SetSignalValue(oldKey, oldValue, channel), 0);
+    ASSERT_EQ(mApi->SetSignalValue(addedKey, addedValue, channel), 0);
+    ASSERT_EQ(mApi->SetSignalValue(addedKey, {0x84}, otherChannel), 0);
+    ResetNotifyState();
+
+    uint64_t subscriptionId = 0;
+    ASSERT_EQ(mApi->SubscribeSignals({oldKey}, OnSignalEventCallback, subscriptionId), 0);
+    ASSERT_NE(subscriptionId, 0U);
+    ASSERT_EQ(mApi->AddSubscribeSignal(subscriptionId,
+                                       {{addedKey, channel}, {addedKey, channel}},
+                                       NOTIFY_TRIGGER_CHANGE,
+                                       true), 0);
+    EXPECT_TRUE(WaitNotifyCountExact(gNotifyCount, 1));
+
+    std::vector<SNotifyRecord> records = CopyNotifyRecords(false);
+    ASSERT_EQ(records.size(), 1U);
+    EXPECT_TRUE(HasChannelRecord(records, channel, addedKey, addedValue));
+    EXPECT_FALSE(HasChannelRecord(records, channel, oldKey, oldValue));
+    EXPECT_FALSE(HasChannelRecord(records, otherChannel, addedKey, {0x84}));
+
+    EXPECT_EQ(mApi->UnsubscribeSignals(subscriptionId), 0);
+}
+
+// 用例说明：Add 的空 channel 表示 key-global，空 key 表示 channel 全量，重叠信号只回调一次。
+TEST_F(External_SignalBusInterface, AddSubscribeSnapshotMatchesKeyAndChannelScopes) {
+    const std::string channel = "snap_scope";
+    const std::string otherChannel = "snap_scope_x";
+    const std::string keyA = "snap_add_key_a";
+    const std::string keyB = "snap_add_key_b";
+    const std::vector<uint8_t> valueA{0x91};
+    const std::vector<uint8_t> valueB{0x92};
+    const std::vector<uint8_t> valueOther{0x93};
+
+    ASSERT_EQ(mApi->SetSignalValue(keyA, valueA, channel), 0);
+    ASSERT_EQ(mApi->SetSignalValue(keyB, valueB, channel), 0);
+    ASSERT_EQ(mApi->SetSignalValue(keyA, valueOther, otherChannel), 0);
+    ResetNotifyState();
+
+    uint64_t subscriptionId = 0;
+    ASSERT_EQ(mApi->SubscribeSignals({"snap_scope_base"},
+                                     OnSignalEventCallback,
+                                     subscriptionId), 0);
+    ASSERT_NE(subscriptionId, 0U);
+    ASSERT_EQ(mApi->AddSubscribeSignal(subscriptionId,
+                                       {{keyA, ""}, {"", channel}},
+                                       NOTIFY_TRIGGER_UPDATE,
+                                       true),
+              0);
+    EXPECT_TRUE(WaitNotifyCountExact(gNotifyCount, 3));
+
+    std::vector<SNotifyRecord> records = CopyNotifyRecords(false);
+    ASSERT_EQ(records.size(), 3U);
+    EXPECT_TRUE(HasChannelRecord(records, channel, keyA, valueA));
+    EXPECT_TRUE(HasChannelRecord(records, channel, keyB, valueB));
+    EXPECT_TRUE(HasChannelRecord(records, otherChannel, keyA, valueOther));
+
+    EXPECT_EQ(mApi->UnsubscribeSignals(subscriptionId), 0);
+}
+
+// 用例说明：Add 的 withSnapshot=false 不回放已有值，但新增规则仍接收后续更新。
+TEST_F(External_SignalBusInterface, AddSubscribeWithoutSnapshotDoesNotReplay) {
+    const std::string baseKey = "snap_add_base";
+    const std::string addedKey = "snap_add_new";
+    const std::vector<uint8_t> oldValue{0xA1};
+    const std::vector<uint8_t> newValue{0xA2};
+    ASSERT_EQ(mApi->SetSignalValue(addedKey, oldValue), 0);
+    ResetNotifyState();
+
+    uint64_t subscriptionId = 0;
+    ASSERT_EQ(mApi->SubscribeSignals({baseKey}, OnSignalEventCallback, subscriptionId), 0);
+    ASSERT_NE(subscriptionId, 0U);
+    ASSERT_EQ(mApi->AddSubscribeSignal(subscriptionId,
+                                       {{addedKey, ""}},
+                                       NOTIFY_TRIGGER_UPDATE,
+                                       false),
+              0);
+    EXPECT_TRUE(WaitNoMoreNotify(gNotifyCount, 0));
+
+    ASSERT_EQ(mApi->SetSignalValue(addedKey, newValue), 0);
+    EXPECT_TRUE(WaitNotifyCountExact(gNotifyCount, 1));
+    std::vector<SNotifyRecord> records = CopyNotifyRecords(false);
+    ASSERT_EQ(records.size(), 1U);
+    EXPECT_TRUE(HasRecord(records, addedKey, newValue));
+
+    EXPECT_EQ(mApi->UnsubscribeSignals(subscriptionId), 0);
+}
+
+// 用例说明：省略 withSnapshot 时默认不回放 Subscribe/Add 前已有的值，后续更新仍通知。
+TEST_F(External_SignalBusInterface, DefaultSnapshotOptionsDoNotReplay) {
+    const std::string subscribedKey = "snap_default_sub";
+    const std::string addedKey = "snapshot_default_added";
+    const std::vector<uint8_t> oldValue{0xB1};
+    const std::vector<uint8_t> newValue{0xB2};
+    ASSERT_EQ(mApi->SetSignalValue(subscribedKey, oldValue), 0);
+    ASSERT_EQ(mApi->SetSignalValue(addedKey, oldValue), 0);
+    ResetNotifyState();
+
+    uint64_t subscriptionId = 0;
+    ASSERT_EQ(mApi->SubscribeSignals({subscribedKey}, OnSignalEventCallback, subscriptionId), 0);
+    ASSERT_NE(subscriptionId, 0U);
+    EXPECT_TRUE(WaitNoMoreNotify(gNotifyCount, 0));
+
+    ASSERT_EQ(mApi->AddSubscribeSignal(subscriptionId, {{addedKey, ""}}), 0);
+    EXPECT_TRUE(WaitNoMoreNotify(gNotifyCount, 0));
+
+    ASSERT_EQ(mApi->SetSignalValue(subscribedKey, newValue), 0);
+    ASSERT_EQ(mApi->SetSignalValue(addedKey, newValue), 0);
+    EXPECT_TRUE(WaitNotifyCountExact(gNotifyCount, 2));
+
+    std::vector<SNotifyRecord> records = CopyNotifyRecords(false);
+    ASSERT_EQ(records.size(), 2U);
+    EXPECT_TRUE(HasRecord(records, subscribedKey, newValue));
+    EXPECT_TRUE(HasRecord(records, addedKey, newValue));
+    EXPECT_FALSE(HasRecord(records, subscribedKey, oldValue));
+    EXPECT_FALSE(HasRecord(records, addedKey, oldValue));
+
+    EXPECT_EQ(mApi->UnsubscribeSignals(subscriptionId), 0);
+}
+
 // 用例说明：订阅后写入匹配 key 可收到通知，若当前环境不提供事件推送则跳过。
 TEST_F(External_SignalBusInterface, NotifyOnMatchedUpdate) {
     const std::string key = "notify_update_key";
@@ -935,7 +1186,7 @@ TEST_F(External_SignalBusInterface, ChannelKeyNoCrossReportSameKey) {
 
     uint64_t idOtherChannel = 0;
     std::vector<std::string> otherChannel;
-    otherChannel.push_back("channel_iso_other");
+    otherChannel.push_back("iso_other");
     ASSERT_EQ(mApi->SubscribeSignals(keys,
                                      OnSignalAltCallback,
                                      idOtherChannel,
@@ -985,7 +1236,7 @@ TEST_F(External_SignalBusInterface, ChannelAllNoCrossReport) {
 
     uint64_t idOtherChannelAll = 0;
     std::vector<std::string> otherChannel;
-    otherChannel.push_back("channel_all_other");
+    otherChannel.push_back("all_other");
     ASSERT_EQ(mApi->SubscribeSignals(noKeys,
                                      OnSignalAltCallback,
                                      idOtherChannelAll,
@@ -1027,7 +1278,7 @@ TEST_F(External_SignalBusInterface, KeyGlobalAndChannelKeyNoCrossReport) {
 
     uint64_t idOtherChannelKey = 0;
     std::vector<std::string> channels;
-    channels.push_back("kg_ck_other_channel");
+    channels.push_back("kgck_other");
     ASSERT_EQ(mApi->SubscribeSignals(keys,
                                      OnSignalAltCallback,
                                      idOtherChannelKey,
@@ -1254,7 +1505,7 @@ TEST_F(External_SignalBusInterface, DuplicateAddSameKeyNotifyOnce) {
 
 // 用例说明：两个订阅即使绑定同一回调函数，单次 set 也应各自触发一次。
 TEST_F(External_SignalBusInterface, SameCallbackDifferentSubscriptionsReceiveTwice) {
-    const std::string key = "same_callback_multi_sub_key";
+    const std::string key = "same_cb_key";
     const std::vector<uint8_t> value{0xB1, 0xB2};
 
     uint64_t idA = 0;
@@ -1276,7 +1527,7 @@ TEST_F(External_SignalBusInterface, SameCallbackDifferentSubscriptionsReceiveTwi
 
 // 用例说明：删除不存在规则不应影响已有订阅规则。
 TEST_F(External_SignalBusInterface, DeleteNonexistentRuleKeepsExistingRules) {
-    const std::string keySubscribed = "delete_nonexist_keep_subscribed";
+    const std::string keySubscribed = "keep_subscribed";
     const std::string keyOther = "delete_nonexist_other";
     const std::vector<uint8_t> value1{0xC1};
     const std::vector<uint8_t> value2{0xC2};
@@ -1331,7 +1582,7 @@ TEST_F(External_SignalBusInterface, UnsubscribeOneOfSameCallbackSubscriptions) {
 
 // 用例说明：删除某 channel 的全量规则后，不应影响同订阅中的 key-global 规则。
 TEST_F(External_SignalBusInterface, DeleteChannelAllKeepsKeyGlobalRule) {
-    const std::string key = "delete_channel_keep_keyglobal";
+    const std::string key = "keep_key_global";
     const std::vector<uint8_t> valueVehicle{0xE1};
     const std::vector<uint8_t> valueDefault{0xE2};
     const std::vector<uint8_t> valueTemp{0xE3};
@@ -1341,12 +1592,12 @@ TEST_F(External_SignalBusInterface, DeleteChannelAllKeepsKeyGlobalRule) {
     ASSERT_EQ(mApi->AddSubscribeSignal(id, {{"", "vehicle"}}), 0);
 
     ResetNotifyState();
-    ASSERT_EQ(mApi->SetSignalValue("temp_key_for_channel_all", valueTemp, "vehicle"), 0);
+    ASSERT_EQ(mApi->SetSignalValue("temp_key_ch_all", valueTemp, "vehicle"), 0);
     ASSERT_TRUE(WaitNotifyCountExact(gNotifyCount, 1));
 
     ASSERT_EQ(mApi->DelSubscribeSignal(id, {{"", "vehicle"}}), 0);
     ResetNotifyState();
-    ASSERT_EQ(mApi->SetSignalValue("temp_key_for_channel_all", valueTemp, "vehicle"), 0);
+    ASSERT_EQ(mApi->SetSignalValue("temp_key_ch_all", valueTemp, "vehicle"), 0);
     EXPECT_TRUE(WaitNoMoreNotify(gNotifyCount, 0));
 
     ASSERT_EQ(mApi->SetSignalValue(key, valueVehicle, "vehicle"), 0);
@@ -1419,7 +1670,7 @@ TEST_F(External_SignalBusInterface, HighFrequencyNoEventLoss) {
 
 // 用例说明：高频更新后逐条核对 payload，确保每个 value 仅出现一次且无错乱。
 TEST_F(External_SignalBusInterface, HighFrequencyAllPayloadsMatch) {
-    const std::string key = "hf_notify_payload_full_check";
+    const std::string key = "hf_payload_key";
     const int32_t totalUpdates = 300;
 
     uint64_t subscriptionId = 0;

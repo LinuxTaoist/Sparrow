@@ -33,10 +33,11 @@ protected:
 
 // 用例说明：按 key 删除时，同时删除该 key 的全局规则和各 channel 的精确规则。
 TEST_F(Internal_SignalBusTable, DeleteKeyAcrossChannels) {
+    std::vector<SignalBusTable::SSignalValue> snapshots;
     uint64_t id = 0;
-    ASSERT_EQ(mTable.SubscribeSignals({"speed", "rpm"}, {}, NOTIFY_TRIGGER_UPDATE, false, id), 0);
+    ASSERT_EQ(mTable.SubscribeSignals({"speed", "rpm"}, {}, NOTIFY_TRIGGER_UPDATE, false, id, snapshots), 0);
     size_t count = 0;
-    ASSERT_EQ(mTable.AddSubscribeSignals(id, {{"speed", "vehicle"}}, NOTIFY_TRIGGER_UPDATE, false, count), 0);
+    ASSERT_EQ(mTable.AddSubscribeSignals(id, {{"speed", "vehicle"}}, NOTIFY_TRIGGER_UPDATE, false, count, snapshots), 0);
     EXPECT_EQ(count, 1U);
 
     ExpectUpdate("speed", "vehicle", 1, {id});
@@ -54,8 +55,9 @@ TEST_F(Internal_SignalBusTable, DeleteKeyAcrossChannels) {
 
 // 用例说明：按 channel 删除全部 key，重新添加后可恢复，批量删除不影响其他 channel。
 TEST_F(Internal_SignalBusTable, DeleteAndRestoreChannels) {
+    std::vector<SignalBusTable::SSignalValue> snapshots;
     uint64_t id = 0;
-    ASSERT_EQ(mTable.SubscribeSignals({}, {"vehicle", "engine", "other"}, NOTIFY_TRIGGER_UPDATE, false, id), 0);
+    ASSERT_EQ(mTable.SubscribeSignals({}, {"vehicle", "engine", "other"}, NOTIFY_TRIGGER_UPDATE, false, id, snapshots), 0);
     ExpectUpdate("speed", "vehicle", 1, {id});
     ExpectUpdate("rpm", "vehicle", 1, {id});
     ExpectUpdate("speed", "engine", 1, {id});
@@ -68,7 +70,7 @@ TEST_F(Internal_SignalBusTable, DeleteAndRestoreChannels) {
     ExpectUpdate("rpm", "vehicle", 2, {});
     ExpectUpdate("speed", "engine", 2, {id});
 
-    ASSERT_EQ(mTable.AddSubscribeSignals(id, {{"", "vehicle"}}, NOTIFY_TRIGGER_UPDATE, false, count), 0);
+    ASSERT_EQ(mTable.AddSubscribeSignals(id, {{"", "vehicle"}}, NOTIFY_TRIGGER_UPDATE, false, count, snapshots), 0);
     EXPECT_EQ(count, 1U);
     ExpectUpdate("speed", "vehicle", 3, {id});
     ASSERT_EQ(mTable.DelSubscribeSignals(id, {{"", "vehicle"}, {"", "engine"}}, count), 0);
@@ -80,11 +82,12 @@ TEST_F(Internal_SignalBusTable, DeleteAndRestoreChannels) {
 
 // 用例说明：key 和 channel 同时指定时只删除精确组合，不影响其他组合或订阅者。
 TEST_F(Internal_SignalBusTable, DeleteExactChannelKey) {
+    std::vector<SignalBusTable::SSignalValue> snapshots;
     uint64_t id = 0;
     uint64_t otherId = 0;
     ASSERT_EQ(mTable.SubscribeSignals({"speed", "rpm"}, {"vehicle", "engine"},
-                                      NOTIFY_TRIGGER_UPDATE, false, id), 0);
-    ASSERT_EQ(mTable.SubscribeSignals({"speed"}, {}, NOTIFY_TRIGGER_UPDATE, false, otherId), 0);
+                                      NOTIFY_TRIGGER_UPDATE, false, id, snapshots), 0);
+    ASSERT_EQ(mTable.SubscribeSignals({"speed"}, {}, NOTIFY_TRIGGER_UPDATE, false, otherId, snapshots), 0);
     ExpectUpdate("speed", "vehicle", 1, {id, otherId});
     ExpectUpdate("speed", "engine", 1, {id, otherId});
     ExpectUpdate("rpm", "vehicle", 1, {id});
@@ -107,14 +110,15 @@ TEST_F(Internal_SignalBusTable, DeleteExactChannelKey) {
 
 // 用例说明：混合规则可批量删除，重叠规则及其他订阅者仍按各自范围生效。
 TEST_F(Internal_SignalBusTable, DeleteMixedScopesAndAll) {
+    std::vector<SignalBusTable::SSignalValue> snapshots;
     uint64_t id = 0;
     uint64_t otherId = 0;
-    ASSERT_EQ(mTable.SubscribeSignals({"rpm"}, {}, NOTIFY_TRIGGER_UPDATE, false, id), 0);
-    ASSERT_EQ(mTable.SubscribeSignals({"rpm"}, {}, NOTIFY_TRIGGER_UPDATE, false, otherId), 0);
+    ASSERT_EQ(mTable.SubscribeSignals({"rpm"}, {}, NOTIFY_TRIGGER_UPDATE, false, id, snapshots), 0);
+    ASSERT_EQ(mTable.SubscribeSignals({"rpm"}, {}, NOTIFY_TRIGGER_UPDATE, false, otherId, snapshots), 0);
     size_t count = 0;
     ASSERT_EQ(mTable.AddSubscribeSignals(id, {{"speed", ""}, {"", "vehicle"},
                                               {"temp", "engine"}, {"rpm", "engine"}},
-                                         NOTIFY_TRIGGER_UPDATE, false, count), 0);
+                                     NOTIFY_TRIGGER_UPDATE, false, count, snapshots), 0);
     EXPECT_EQ(count, 4U);
     ExpectUpdate("speed", "vehicle", 1, {id});
     ExpectUpdate("temp", "engine", 1, {id});
@@ -132,20 +136,21 @@ TEST_F(Internal_SignalBusTable, DeleteMixedScopesAndAll) {
     ASSERT_EQ(mTable.DelSubscribeSignals(id, {{"", ""}}, count), 0);
     EXPECT_EQ(count, 1U);
     ExpectUpdate("rpm", "engine", 4, {otherId});
-    EXPECT_NE(mTable.AddSubscribeSignals(id, {{"speed", ""}}, NOTIFY_TRIGGER_UPDATE, false, count), 0);
+    EXPECT_NE(mTable.AddSubscribeSignals(id, {{"speed", ""}}, NOTIFY_TRIGGER_UPDATE, false, count, snapshots), 0);
 }
 
 // 用例说明：无效批量参数不影响已有规则，CHANGE 规则只在值变化时通知。
 TEST_F(Internal_SignalBusTable, InvalidBatchAndChangeTrigger) {
+    std::vector<SignalBusTable::SSignalValue> snapshots;
     uint64_t id = 0;
-    ASSERT_EQ(mTable.SubscribeSignals({"base"}, {}, NOTIFY_TRIGGER_UPDATE, false, id), 0);
+    ASSERT_EQ(mTable.SubscribeSignals({"base"}, {}, NOTIFY_TRIGGER_UPDATE, false, id, snapshots), 0);
     size_t count = 0;
     EXPECT_NE(mTable.AddSubscribeSignals(id, {{"speed", ""}, {"", ""}},
-                                        NOTIFY_TRIGGER_UPDATE, false, count), 0);
+                                        NOTIFY_TRIGGER_UPDATE, false, count, snapshots), 0);
     ExpectUpdate("speed", "vehicle", 1, {});
     ExpectUpdate("base", "vehicle", 1, {id});
 
-    ASSERT_EQ(mTable.AddSubscribeSignals(id, {{"temp", "engine"}}, NOTIFY_TRIGGER_CHANGE, false, count), 0);
+    ASSERT_EQ(mTable.AddSubscribeSignals(id, {{"temp", "engine"}}, NOTIFY_TRIGGER_CHANGE, false, count, snapshots), 0);
     EXPECT_EQ(count, 1U);
     ExpectUpdate("temp", "engine", 1, {id});
     ExpectUpdate("temp", "engine", 1, {});
@@ -155,3 +160,4 @@ TEST_F(Internal_SignalBusTable, InvalidBatchAndChangeTrigger) {
     ExpectUpdate("temp", "engine", 3, {});
     ExpectUpdate("base", "vehicle", 2, {id});
 }
+

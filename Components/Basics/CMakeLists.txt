@@ -11,10 +11,11 @@ file(COPY ${GENERAL_CONFIGURE_PATH}/system.prop         DESTINATION ${ETC_OUTPUT
 
 ## Platform override configures
 set (PLATFORM_OVERRIDE_CONFIGURES
-    vendor.prop
+    config_manager.conf
+    env_setup.sh
     init.conf
     sprlog.conf
-    config_manager.conf
+    vendor.prop
 )
 
 foreach(configure IN LISTS PLATFORM_OVERRIDE_CONFIGURES)

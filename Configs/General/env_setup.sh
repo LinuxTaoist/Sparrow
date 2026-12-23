@@ -19,6 +19,13 @@ if [[ ":$LD_LIBRARY_PATH:" != *":$LIB_PATH:"* ]]; then
     export LD_LIBRARY_PATH="$LIB_PATH:$LD_LIBRARY_PATH"
 fi
 
+# 崩溃转储配置，需要 root 权限
+ulimit -c unlimited
+if [[ "$(cat /proc/sys/kernel/core_pattern)" == "core" ]]; then
+    mkdir -p /usrdata/coredump
+    echo "/usrdata/coredump/core-%e-%p-%t" > /proc/sys/kernel/core_pattern
+fi
+
 # 设置时区 东八区
 export TZ=CST-8
 echo "TZ=$TZ"

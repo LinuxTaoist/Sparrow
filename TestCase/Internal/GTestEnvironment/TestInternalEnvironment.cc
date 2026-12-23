@@ -281,10 +281,9 @@ bool PrepareSprLogTestEnvironment() {
         return false;
     }
 
-    if (!RunCommand("rm -rf " + ShellQuote(environmentState.logDir)
-        + " >/dev/null 2>&1 || true")
-        || !RunCommand("mkdir -p " + ShellQuote(environmentState.logDir))
-        || !RunCommand("mkdir -p " + ShellQuote(environmentState.packDir))) {
+    if (!RunCommand("rm -rf " + ShellQuote(environmentState.logDir) + " >/dev/null 2>&1 || true") ||
+        !RunCommand("mkdir -p " + ShellQuote(environmentState.logDir)) ||
+        !RunCommand("mkdir -p " + ShellQuote(environmentState.packDir))) {
         return false;
     }
 
