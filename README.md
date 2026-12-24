@@ -25,18 +25,18 @@
 | 功能 | 功能概述 |
 | --- | --- |
 | [调试节点](Docs/02-Design/Core/SprDebugNode.md) | 通过命名管道接收调试命令，可查询进程及线程池状态、调整日志级别并执行自定义命令。 |
-| [TCP 远程终端](Docs/02-Design/Debug/RShellX.md) | 将设备 Shell 通过 TCP 提供给调试端，支持 `nc` 等工具连接（仅用于可信网络）。 |
-| [HTTP 设备调试界面](Docs/02-Design/Debug/HttpUISrv.md) | 通过浏览器查看设备状态、队列和事件，并使用网页终端（仅用于可信网络）。 |
-| [属性查询与设置](Docs/02-Design/Debug/Property.md) | 使用 `getprop` 和 `setprop` 查询或修改运行时属性。 |
-| [交互式系统诊断](Docs/02-Design/Debug/InfraWatch.md) | 在终端查询队列、状态事件和配置，执行电源、定时器及远程 Shell 等调试操作。 |
-| [通信报文解析工具](Docs/02-Design/Debug/ProtoDump.md) | 按协议结构解析十六进制或二进制报文，查看字段位置和原始数据。 |
+| [远程终端](Docs/02-Design/Debug/RShellX.md) | 将设备 Shell 通过 TCP 提供给调试端，支持 `nc` 等工具连接（仅用于可信网络）。 |
+| [网页调试](Docs/02-Design/Debug/HttpUISrv.md) | 通过网页终端显示设备状态。 |
+| [属性管理](Docs/02-Design/Debug/Property.md) | 使用 `getprop` 和 `setprop` 查询或修改运行时属性。 |
+| [系统诊断](Docs/02-Design/Debug/InfraWatch.md) | 在终端查询队列、状态事件和配置，执行电源、定时器及远程 Shell 等调试操作。 |
+| [报文解析](Docs/02-Design/Debug/ProtoDump.md) | 按协议结构解析十六进制或二进制报文，查看字段位置和原始数据。 |
 | [状态监控](Docs/02-Design/Components/Basics/StatusMonitorSrv.md) | 接收并查询模块上报的状态与错误事件，支持按模块、级别、错误码和文本筛选。 |
 | [信号总线](Docs/02-Design/Components/Basics/SignalBusSrv.md) | 支持按 channel/key 跨进程读写信号值及订阅变更通知。 |
 | [电源管理](Docs/02-Design/Components/Basics/PowerManagerSrv.md) | 管理设备电源状态转换，并向模块分发电源事件。 |
 | [测试报告](Tools/gtestreport/README.md) | 汇总测试结果并生成 HTML 报告；覆盖率报告需启用覆盖率编译，目前支持 Default/Ubuntu。 |
-| [代码质量检查](Tools/README.md) | 提供 `cppcheck` 静态分析和 Valgrind 内存检查入口。 |
-| [性能基准测试](TestCase/Benchmark/README.md) | 对消息队列、Binder、日志等场景进行吞吐量和延迟测试。 |
-| [设备调试工具](3rdParty/README.md) | 可选集成目标设备端 `GDB`、`strace` 和 `i2c-tools`，用于调试与问题排查。 |
+| [代码扫描](Tools/README.md) | 提供 `cppcheck` 静态分析和 Valgrind 内存检查入口。 |
+| [性能测试](TestCase/Benchmark/README.md) | 对消息队列、Binder、日志等场景进行吞吐量和延迟测试。 |
+| [设备调试](3rdParty/README.md) | 可选集成目标设备端 `GDB`、`strace` 和 `i2c-tools`，用于调试与问题排查。 |
 
 ## 🚀 快速开始
 
