@@ -30,6 +30,8 @@ const uint32_t kStandbyCallbackTimeoutMs = 15000;
 const uint32_t kSleepCallbackTimeoutMs = 6000;
 std::mutex gCallbackEventMutex;
 std::array<std::vector<int32_t>, kCallbackCount> gCallbackEvents;
+std::atomic<int32_t> gCallbackCount(0);
+std::atomic<int32_t> gCallbackPayloadErrors(0);
 
 int64_t GetMonotonicMs() {
     struct timespec ts = {};
@@ -78,7 +80,11 @@ bool WaitForAllCallbacksEvent(int32_t eventID, std::array<size_t, kCallbackCount
     return false;
 }
 
-void TestPowerCallbackA(int32_t eventID, void*, int32_t) {
+void TestPowerCallbackA(int32_t eventID, void* data, int32_t size) {
+    if (data != nullptr || size != 0) {
+        ++gCallbackPayloadErrors;
+    }
+    ++gCallbackCount;
     RecordCallbackEvent(0, eventID);
 }
 
@@ -105,6 +111,8 @@ protected:
         for (size_t callbackIndex = 0; callbackIndex < kCallbackCount; ++callbackIndex) {
             gCallbackEvents[callbackIndex].clear();
         }
+        gCallbackCount = 0;
+        gCallbackPayloadErrors = 0;
     }
 
     void TearDown() override {
@@ -198,6 +206,26 @@ TEST_F(External_PowerManagerInterface, MultipleCallbacksReceiveOrderedPowerEvent
     }
 }
 
+// 用例说明：事件回调收到有效事件时，当前接口事件不携带 payload，参数应为空且长度为零。
+TEST_F(External_PowerManagerInterface, EventCallbackPayloadContract) {
+    if (mApi->Init() != 0) {
+        GTEST_SKIP() << "PowerManager service unavailable in current environment.";
+    }
+
+    ASSERT_EQ(mApi->RegisterCallback(TestPowerCallbackA), 0);
+    ASSERT_EQ(mApi->PowerOn(), 0);
+    ASSERT_EQ(mApi->PowerOff(), 0);
+
+    const int64_t deadlineMs = GetMonotonicMs() + kCallbackEventTimeoutMs;
+    while (gCallbackCount.load() == 0 && GetMonotonicMs() < deadlineMs) {
+        usleep(1000);
+    }
+
+    EXPECT_GT(gCallbackCount.load(), 0);
+    EXPECT_EQ(gCallbackPayloadErrors.load(), 0);
+    EXPECT_EQ(mApi->UnRegisterCallback(TestPowerCallbackA), 0);
+}
+
 // 用例说明：电源开关在多轮调用中保持稳定返回，不因重复调用崩溃或异常退出。
 TEST_F(External_PowerManagerInterface, RepeatedPowerOperationsStability) {
     if (mApi->Init() != 0) {
@@ -207,8 +235,8 @@ TEST_F(External_PowerManagerInterface, RepeatedPowerOperationsStability) {
     for (int32_t i = 0; i < 10; ++i) {
         int32_t onRet = mApi->PowerOn();
         int32_t offRet = mApi->PowerOff();
-        EXPECT_LE(onRet, 0);
-        EXPECT_LE(offRet, 0);
+        EXPECT_EQ(onRet, 0);
+        EXPECT_EQ(offRet, 0);
     }
 }
 
@@ -248,8 +276,8 @@ TEST_F(External_PowerManagerInterface, LongRunCallbackChurnAndPowerOperations) {
 
         int32_t onRet = mApi->PowerOn();
         int32_t offRet = mApi->PowerOff();
-        EXPECT_LE(onRet, 0);
-        EXPECT_LE(offRet, 0);
+        EXPECT_EQ(onRet, 0);
+        EXPECT_EQ(offRet, 0);
 
         EXPECT_EQ(mApi->UnRegisterCallback(TestPowerCallbackA), 0);
         EXPECT_EQ(mApi->UnRegisterCallback(TestPowerCallbackB), 0);
@@ -356,7 +384,7 @@ TEST_F(External_PowerManagerInterface, MultiProcessOneToManyCallbacksStability) 
 
                 int32_t onRet = api->PowerOn();
                 int32_t offRet = api->PowerOff();
-                if (onRet > 0 || offRet > 0) {
+                if (onRet != 0 || offRet != 0) {
                     _exit(16);
                 }
 

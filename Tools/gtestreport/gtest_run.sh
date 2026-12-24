@@ -4,15 +4,15 @@ set -euo pipefail
 usage() {
     cat <<'EOF'
 Usage:
-    gtest_report.sh --run[=<bin_path>] [--tool=<builtin|junit2html>] [--output=<dir>]
-    gtest_report.sh --xml=<xml_file> [--tool=<builtin|junit2html>] [--output=<dir>]
+    gtest_run.sh --run[=<bin_path>] [--tool=<builtin|junit2html>] [--output=<dir>]
+    gtest_run.sh --xml=<xml_file> [--tool=<builtin|junit2html>] [--output=<dir>]
 
 Examples:
-    gtest_report.sh --run                              # 跑默认用例并生成 html（Default/Ubuntu）
-    gtest_report.sh --run=test_internal                # 跑指定 bin 名
-    gtest_report.sh --run=./my_test --tool=junit2html  # 跑指定路径 bin，用 junit2html 转换
-    gtest_report.sh --xml=test_internal.xml            # 将 xml 转成 html
-    gtest_report.sh --xml=a.xml --xml=b.xml            # 多个 xml 合并转换
+    gtest_run.sh --run                              # 跑默认用例并生成 html（Default/Ubuntu）
+    gtest_run.sh --run=test_internal                # 跑指定 bin 名
+    gtest_run.sh --run=./my_test --tool=junit2html  # 跑指定路径 bin，用 junit2html 转换
+    gtest_run.sh --xml=test_internal.xml            # 将 xml 转成 html
+    gtest_run.sh --xml=a.xml --xml=b.xml            # 多个 xml 合并转换
 
 Options:
     --run[=<bin_path>]  运行测试并生成报告，不指定则跑默认用例

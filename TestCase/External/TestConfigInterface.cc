@@ -83,6 +83,7 @@ TEST_F(External_ConfigInterface, FallbackAndErrorPathWhenServiceUnavailable) {
 
     std::string text = "origin";
     EXPECT_EQ(mApi->SetValue("k", "v"), -1);
+    EXPECT_EQ(mApi->SetIntValue("int_key", 7), -1);
     EXPECT_EQ(mApi->GetValue("k", text, "default_text"), -1);
     EXPECT_EQ(text, "default_text");
 
@@ -105,6 +106,13 @@ TEST_F(External_ConfigInterface, FallbackAndErrorPathWhenServiceUnavailable) {
     double doubleValue = 2.0;
     EXPECT_EQ(mApi->GetDoubleValue("double_key", doubleValue, 6.28), -1);
     EXPECT_DOUBLE_EQ(doubleValue, 6.28);
+
+    std::map<std::string, std::string> items;
+    EXPECT_EQ(mApi->ListNamespace("namespace", items), -1);
+    int32_t revision = -1;
+    EXPECT_EQ(mApi->DeleteValue("namespace", "key", CONFIG_SCOPE_USER, revision), -1);
+    EXPECT_EQ(mApi->DeleteValue("namespace", "key", CONFIG_SCOPE_USER), -1);
+    EXPECT_EQ(mApi->Backup(), -1);
 }
 
 // 用例说明：常见用户场景下字符串/类型化配置可写可读，并支持按命名空间查询与删除。
@@ -374,4 +382,110 @@ TEST_F(External_ConfigInterface, StateMachineSequenceRobustness) {
     EXPECT_EQ(mApi->Deinit(), 0);
     EXPECT_EQ(mApi->GetValue("k", value, "fallback2"), -1);
     EXPECT_EQ(value, "fallback2");
+}
+
+// 用例说明：覆盖便捷重载、作用域优先级、revision 及类型不匹配时的默认值行为。
+TEST_F(External_ConfigInterface, OverloadsScopesAndTypedFallbacks) {
+    if (mApi->Init() != 0) {
+        GTEST_SKIP() << "Config service unavailable in current environment.";
+    }
+
+    const std::string nameSpace = MakeUniqueName("cfg_scope_ns");
+    const std::string key = MakeUniqueName("cfg_scope_key");
+    std::string value;
+
+    ASSERT_EQ(mApi->SetValue(key, "global_value"), 0);
+    ASSERT_EQ(mApi->GetValue(key, value, "fallback"), 0);
+    EXPECT_EQ(value, "global_value");
+    ASSERT_EQ(mApi->DeleteValue(DEFAULT_NAMESPACE, key, CONFIG_SCOPE_USER), 0);
+
+    ASSERT_EQ(mApi->SetValue(nameSpace, key, "namespace_value"), 0);
+    ASSERT_EQ(mApi->SetStrValue(key, "user_value", CONFIG_SCOPE_USER, nameSpace), 0);
+    ASSERT_EQ(mApi->SetBoolValue("false_bool", false, CONFIG_SCOPE_USER, nameSpace), 0);
+    bool falseValue = true;
+    ASSERT_EQ(mApi->GetBoolValue("false_bool", falseValue, true, nameSpace), 0);
+    EXPECT_FALSE(falseValue);
+
+    const std::string scopedKey = MakeUniqueName("cfg_layers_key");
+    int32_t defaultRevision = -1;
+    int32_t factoryRevision = -1;
+    int32_t userRevision = -1;
+    ASSERT_EQ(mApi->SetValueWithScope(nameSpace, scopedKey, "default_value",
+                                      CONFIG_SCOPE_DEFAULT, defaultRevision), 0);
+    ASSERT_EQ(mApi->SetValueWithScope(nameSpace, scopedKey, "factory_value",
+                                      CONFIG_SCOPE_FACTORY, factoryRevision), 0);
+    ASSERT_EQ(mApi->SetValueWithScope(nameSpace, scopedKey, "user_value",
+                                      CONFIG_SCOPE_USER, userRevision), 0);
+    EXPECT_GE(defaultRevision, 0);
+    EXPECT_GE(factoryRevision, 0);
+    EXPECT_GE(userRevision, 0);
+
+    int32_t scope = CONFIG_SCOPE_DEFAULT;
+    int32_t revision = -1;
+    ASSERT_EQ(mApi->GetValue(nameSpace, scopedKey, value, "fallback", scope), 0);
+    EXPECT_EQ(value, "user_value");
+    EXPECT_EQ(scope, CONFIG_SCOPE_USER);
+    ASSERT_EQ(mApi->GetValue(nameSpace, scopedKey, value, "fallback", scope, revision), 0);
+    EXPECT_EQ(value, "user_value");
+    EXPECT_EQ(scope, CONFIG_SCOPE_USER);
+    EXPECT_EQ(revision, userRevision);
+
+    int32_t deletedRevision = -1;
+    ASSERT_EQ(mApi->DeleteValue(nameSpace, scopedKey, CONFIG_SCOPE_USER, deletedRevision), 0);
+    EXPECT_GE(deletedRevision, 0);
+    ASSERT_EQ(mApi->GetValue(nameSpace, scopedKey, value, "fallback", scope), 0);
+    EXPECT_EQ(value, "factory_value");
+    EXPECT_EQ(scope, CONFIG_SCOPE_FACTORY);
+    ASSERT_EQ(mApi->DeleteValue(nameSpace, scopedKey, CONFIG_SCOPE_FACTORY, deletedRevision), 0);
+    ASSERT_EQ(mApi->GetValue(nameSpace, scopedKey, value, "fallback", scope), 0);
+    EXPECT_EQ(value, "default_value");
+    EXPECT_EQ(scope, CONFIG_SCOPE_DEFAULT);
+    ASSERT_EQ(mApi->DeleteValue(nameSpace, scopedKey, CONFIG_SCOPE_DEFAULT, deletedRevision), 0);
+    EXPECT_NE(mApi->GetValue(nameSpace, scopedKey, value, "missing_default"), 0);
+    EXPECT_EQ(value, "missing_default");
+
+    const std::string typedKey = MakeUniqueName("cfg_typed_mismatch");
+    ASSERT_EQ(mApi->SetIntValue(typedKey, 2026, CONFIG_SCOPE_USER, nameSpace), 0);
+    int32_t intValue = -1;
+    ASSERT_EQ(mApi->GetIntValue(typedKey, intValue, -9, nameSpace), 0);
+    EXPECT_EQ(intValue, 2026);
+
+    double doubleValue = 3.5;
+    EXPECT_EQ(mApi->GetDoubleValue(typedKey, doubleValue, 6.25, nameSpace), -1);
+    EXPECT_DOUBLE_EQ(doubleValue, 6.25);
+    int32_t missingInt = 7;
+    EXPECT_NE(mApi->GetIntValue(MakeUniqueName("cfg_typed_missing"), missingInt,
+                                -123, nameSpace), 0);
+    EXPECT_EQ(missingInt, -123);
+    int32_t missingScope = CONFIG_SCOPE_DEFAULT;
+    int32_t missingRevision = -1;
+    EXPECT_EQ(mApi->GetMeta(nameSpace, MakeUniqueName("cfg_meta_missing"),
+                            missingScope, missingRevision), -1);
+
+    const std::string stringKey = MakeUniqueName("cfg_list_string");
+    ASSERT_EQ(mApi->SetValueWithScope(nameSpace, stringKey, "listed", CONFIG_SCOPE_USER), 0);
+    std::map<std::string, std::string> items;
+    items["stale_entry"] = "stale";
+    ASSERT_EQ(mApi->ListNamespace(nameSpace, items), 0);
+    EXPECT_EQ(items.find("stale_entry"), items.end());
+    ASSERT_NE(items.find(stringKey), items.end());
+    EXPECT_EQ(items[stringKey], "listed");
+
+    std::map<std::string, std::string> invalidItems;
+    invalidItems["preserved_entry"] = "preserved";
+    EXPECT_EQ(mApi->ListNamespace("", invalidItems), -1);
+    ASSERT_EQ(invalidItems.size(), 1U);
+    EXPECT_EQ(invalidItems["preserved_entry"], "preserved");
+
+    int32_t invalidRevision = -1;
+    EXPECT_EQ(mApi->SetValueWithScope("", key, "invalid", CONFIG_SCOPE_USER), -1);
+    EXPECT_EQ(mApi->SetValueWithScope(nameSpace, key, "invalid", CONFIG_SCOPE_BUTT), -1);
+    EXPECT_EQ(mApi->DeleteValue("", key, CONFIG_SCOPE_USER, invalidRevision), -1);
+    EXPECT_EQ(mApi->GetValue("", key, value, "invalid_default"), -1);
+    EXPECT_EQ(value, "invalid_default");
+
+    EXPECT_EQ(mApi->DeleteValue(nameSpace, key, CONFIG_SCOPE_USER), 0);
+    EXPECT_EQ(mApi->DeleteValue(nameSpace, typedKey, CONFIG_SCOPE_USER), 0);
+    EXPECT_EQ(mApi->DeleteValue(nameSpace, stringKey, CONFIG_SCOPE_USER), 0);
+    EXPECT_EQ(mApi->DeleteValue(nameSpace, "false_bool", CONFIG_SCOPE_USER), 0);
 }

@@ -13,7 +13,7 @@
 | [Service communication](Docs/02-Design/Components/Basics/MediatorSrv.md) | Provides `Binder`, message queues, and event dispatch capabilities to enable decoupling and coordination between modules. |
 | [Service management](Docs/02-Design/Components/Basics/ServiceManagerSrv.md) | Manages service lifecycle, status, supervision, and recovery to improve system reliability. |
 | [Configuration management](Docs/02-Design/Components/Basics/ConfigManagerSrv.md) | Centrally manages runtime parameters, configuration loading, and dynamic configuration capabilities. |
-| [Property management](Docs/02-Design/Components/Basics/PropertiesSrv.md) | Unifies runtime state management, property updates, and state observation. |
+| [Property management](Docs/02-Design/Components/Basics/PropertiesSrv.md) | Unifies runtime state management, property updates, and state observation; see the [property naming convention](Docs/03-Standards/Property命名规范.md) (Chinese). |
 | [Logging and debugging](Docs/02-Design/Components/Basics/LogManagerSrv.md) | Provides log output, debug nodes, and diagnostic entry points for rapid issue localization. |
 | [Platform adaptation](Docs/01-Overview/系统架构.md) | Uses the `Hardware/` and `Platform/` layers to isolate platform differences and reduce porting costs. |
 | [Test examples](TestCase/README.md) | Provides unit tests, benchmark tests, and example programs for engineering verification and extension. |

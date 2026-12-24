@@ -16,13 +16,13 @@ list(APPEND BASIC_MODULES ConfigManagerSrv)
 list(APPEND BASIC_MODULES DebugSrv)
 list(APPEND BASIC_MODULES LogManagerSrv)
 list(APPEND BASIC_MODULES MediatorSrv)
-list(APPEND BASIC_MODULES TimeManagerSrv)
 list(APPEND BASIC_MODULES PowerManagerSrv)
 list(APPEND BASIC_MODULES PropertiesSrv)
 list(APPEND BASIC_MODULES ServiceManagerSrv)
 list(APPEND BASIC_MODULES SignalBusSrv)
 list(APPEND BASIC_MODULES SparrowSrv)
 list(APPEND BASIC_MODULES StatusMonitorSrv)
+list(APPEND BASIC_MODULES TimeManagerSrv)
 
 ## 可选功能模块配置
 # 非核心模块，编译时默认禁用
@@ -34,6 +34,6 @@ set(BUILD_TESTCASE  ON)     # 单元测试套件（依赖gtest库）
 # set(BUILD_GDB       ON)     # 目标设备 GDB（依赖 GDB 源码交叉编译）
 # set(BUILD_I2C_TOOLS ON)     # 目标设备 I2C 调试工具（依赖 i2c-tools 源码交叉编译）
 # set(BUILD_STRACE    ON)     # 目标设备系统调用跟踪工具（依赖 strace 源码交叉编译）
-# set(BUILD_COVERAGE  ON)     # 覆盖率开关（仅在需要生成覆盖率报告时开启）
+set(BUILD_COVERAGE  ON)     # 覆盖率开关（仅在需要生成覆盖率报告时开启）
 # set(BUILD_ASAN      ON)     # ASan内存检测 （依赖libasan.so）
 # set(BUILD_STRIP     ON)     # 发布包裁剪符号表（影响gdb使用）

@@ -161,18 +161,18 @@ static_scan() {
     ./RunCppcheck.sh
 }
 
-## cmd gtest-report
-gtest_report() {
+## cmd gtest-run
+gtest_run() {
     local tools_path
     tools_path=$(pwd)
-    local script_path="${tools_path}/gtestreport/gtest_report.sh"
+    local script_path="${tools_path}/gtestreport/gtest_run.sh"
 
     if [ ! -f "${script_path}" ]; then
-        echo -e "${RED}错误: 未找到 GTest 报告脚本: ${script_path}${NC}"
+        echo -e "${RED}错误: 未找到 GTest 测试运行脚本: ${script_path}${NC}"
         return 1
     fi
 
-    echo -e "${GREEN}开始执行 GTest 测试报告（默认 --run）...${NC}"
+    echo -e "${GREEN}开始运行 GTest 测试用例并生成结果报告...${NC}"
     bash "${script_path}" --run
 }
 
@@ -263,7 +263,7 @@ usage() {
     echo -e "${PURPLE}  $0 build-3rd                编译依赖的第三方库${NC}"
     echo -e "${PURPLE}  $0 new-platform <platform>  创建新项目${NC}"
     echo -e "${PURPLE}  $0 staticscan               执行静态代码扫描${NC}"
-    echo -e "${PURPLE}  $0 gtest-report             生成 GTest 测试结果报告（默认 run）${NC}"
+    echo -e "${PURPLE}  $0 gtest-run                运行 GTest 测试用例并生成结果报告${NC}"
     echo -e "${PURPLE}  $0 gtest-coverage           生成 GTest 覆盖率报告（默认 run-tests --strict-html）${NC}"
     echo -e "${PURPLE}  $0 start-valgrind           启动valgrind${NC}"
     echo -e "${PURPLE}  $0 stop-valgrind            停止valgrind${NC}"
@@ -301,8 +301,8 @@ main() {
         staticscan)
             static_scan
             ;;
-        gtest-report)
-            gtest_report
+        gtest-run)
+            gtest_run
             ;;
         gtest-coverage)
             gtest_coverage

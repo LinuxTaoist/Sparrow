@@ -6,11 +6,11 @@
 | 脚本 | 用途 |
 |------|------|
 | `gtest_coverage.sh` | 采集代码覆盖率，生成 HTML 报告 |
-| `gtest_report.sh` | 汇总测试用例通过/失败情况，生成 HTML 报告 |
+| `gtest_run.sh` | 运行测试用例并汇总通过/失败情况，生成 HTML 报告 |
 
 ## 2. 什么时候用
 - 需要查看测试对代码的覆盖程度时，用 `gtest_coverage.sh`。
-- 需要查看测试用例执行结果（通过率、失败明细、耗时）时，用 `gtest_report.sh`。
+- 需要实际运行测试用例并查看执行结果（通过率、失败明细、耗时）时，用 `gtest_run.sh`。
 
 ## 3. 怎么用
 
@@ -25,10 +25,10 @@
 
 ```bash
 # Ubuntu：一键运行用例并生成 HTML
-./gtest_report.sh --run
+./gtest_run.sh --run
 
 # 其他平台：将板端导出的 xml 转为 HTML
-./gtest_report.sh --xml test_internal.xml --xml test_external.xml
+./gtest_run.sh --xml=test_internal.xml --xml=test_external.xml
 ```
 
 **报告输出**

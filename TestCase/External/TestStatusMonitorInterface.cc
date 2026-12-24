@@ -9,8 +9,10 @@
  *  @date       : 2026/12/07
  *---------------------------------------------------------------------------------------------------------------------
  */
+#include <fcntl.h>
 #include <vector>
 #include <ctime>
+#include <cstring>
 #include <thread>
 #include <atomic>
 #include <cstdint>
@@ -25,6 +27,18 @@ int64_t GetMonotonicMs() {
     struct timespec ts = {};
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return static_cast<int64_t>(ts.tv_sec) * 1000 + static_cast<int64_t>(ts.tv_nsec) / 1000000;
+}
+
+bool SendStatusDebugCommand(const char* command) {
+    const int32_t fd = open("/tmp/statusmonitorsrv", O_WRONLY | O_NONBLOCK);
+    if (fd < 0) {
+        return false;
+    }
+
+    const size_t commandSize = std::strlen(command);
+    const ssize_t writeSize = write(fd, command, commandSize);
+    const int32_t closeRet = close(fd);
+    return writeSize == static_cast<ssize_t>(commandSize) && closeRet == 0;
 }
 }
 
@@ -81,13 +95,19 @@ TEST_F(External_StatusMonitorInterface, QueryAllAndFilterEvents) {
     }
 
     std::vector<StatusEvent> allEvents;
+    allEvents.push_back(StatusEvent(-2026, 0, -1, "stale_event"));
     ASSERT_EQ(mApi->GetAllEvents(allEvents), 0);
+    for (size_t i = 0; i < allEvents.size(); ++i) {
+        EXPECT_NE(allEvents[i].sText, "stale_event");
+    }
 
     std::vector<StatusEvent> filteredByDefault;
+    filteredByDefault.push_back(StatusEvent(-2026, 0, -1, "stale_event"));
     ASSERT_EQ(mApi->GetEvent(filteredByDefault), 0);
 
     for (size_t i = 0; i < filteredByDefault.size(); ++i) {
         EXPECT_NE(filteredByDefault[i].sTime, static_cast<time_t>(0));
+        EXPECT_NE(filteredByDefault[i].sText, "stale_event");
     }
 
     if (!allEvents.empty()) {
@@ -100,6 +120,58 @@ TEST_F(External_StatusMonitorInterface, QueryAllAndFilterEvents) {
             EXPECT_EQ(filteredByModuleAndCode[i].sErrorCode, targetCode);
         }
     }
+}
+
+// 用例说明：通过服务已有调试入口产生状态事件，验证公开接口完整解码并按模块和错误码筛选。
+TEST_F(External_StatusMonitorInterface, QueryInjectedEventFieldsAndFilters) {
+    if (mApi->Init() != 0) {
+        GTEST_SKIP() << "StatusMonitor service unavailable in current environment.";
+    }
+
+    std::vector<StatusEvent> events;
+    ASSERT_EQ(mApi->GetAllEvents(events), 0);
+    size_t previousCount = 0;
+    for (size_t i = 0; i < events.size(); ++i) {
+        if (events[i].sErrorCode == ERR_GENERAL_ERROR && events[i].sText == "For test") {
+            ++previousCount;
+        }
+    }
+
+    ASSERT_TRUE(SendStatusDebugCommand("AddStatusEvent\n"));
+    const int64_t deadlineMs = GetMonotonicMs() + 3000;
+    StatusEvent injectedEvent;
+    bool found = false;
+    while (GetMonotonicMs() < deadlineMs) {
+        ASSERT_EQ(mApi->GetAllEvents(events), 0);
+        size_t currentCount = 0;
+        for (size_t i = 0; i < events.size(); ++i) {
+            if (events[i].sErrorCode == ERR_GENERAL_ERROR && events[i].sText == "For test") {
+                ++currentCount;
+                injectedEvent = events[i];
+            }
+        }
+        if (currentCount > previousCount) {
+            found = true;
+            break;
+        }
+        usleep(1000);
+    }
+
+    ASSERT_TRUE(found);
+    EXPECT_NE(injectedEvent.sModuleID, 0);
+    EXPECT_NE(injectedEvent.sTime, static_cast<time_t>(0));
+
+    std::vector<StatusEvent> filtered;
+    ASSERT_EQ(mApi->GetEvent(filtered, injectedEvent.sModuleID,
+                             ERR_EVENT_LEVEL_UNKNOWN, ERR_GENERAL_ERROR), 0);
+    bool filteredEventFound = false;
+    for (size_t i = 0; i < filtered.size(); ++i) {
+        if (filtered[i].sModuleID == injectedEvent.sModuleID &&
+            filtered[i].sErrorCode == ERR_GENERAL_ERROR && filtered[i].sText == "For test") {
+            filteredEventFound = true;
+        }
+    }
+    EXPECT_TRUE(filteredEventFound);
 }
 
 // 用例说明：高频查询场景下接口稳定，不出现随机失败或返回异常结构。
@@ -282,7 +354,7 @@ TEST_F(External_StatusMonitorInterface, FilterCombinationRobustness) {
                 std::vector<StatusEvent> events;
                 int64_t startMs = GetMonotonicMs();
                 int32_t ret = mApi->GetEvent(events, moduleCandidates[mi], levelCandidates[li], codeCandidates[ci]);
-                EXPECT_LE(ret, 0);
+                EXPECT_EQ(ret, 0);
                 EXPECT_LT(GetMonotonicMs() - startMs, maxCallMs);
 
                 if (ret == 0 && moduleCandidates[mi] != 0) {

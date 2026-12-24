@@ -318,6 +318,7 @@ TEST_F(External_SignalBusInterface, SetGetRoundTrip) {
     EXPECT_EQ(out, value2);
 }
 
+// 用例说明：类型化信号值可正确写入并读取，确保类型化接口行为一致。
 TEST_F(External_SignalBusInterface, SetGetTypedValues) {
     const std::string channel = "typed_ch";
     const std::string text = std::string("signal\0value", 12);
@@ -331,6 +332,11 @@ TEST_F(External_SignalBusInterface, SetGetTypedValues) {
     ASSERT_EQ(mApi->SetSignalValue("typed_bool", boolValue, channel), 0);
     ASSERT_EQ(mApi->GetSignalValue("typed_bool", boolOut, channel), 0);
     EXPECT_EQ(boolOut, boolValue);
+
+    ASSERT_EQ(mApi->SetSignalValue("typed_bool_false", false, channel), 0);
+    boolOut = true;
+    ASSERT_EQ(mApi->GetSignalValue("typed_bool_false", boolOut, channel), 0);
+    EXPECT_FALSE(boolOut);
 
     const int8_t int8Value = -8;
     int8_t int8Out = 0;
@@ -362,6 +368,13 @@ TEST_F(External_SignalBusInterface, SetGetTypedValues) {
     ASSERT_EQ(mApi->GetSignalValue("typed_int32", int32Out, channel), 0);
     EXPECT_EQ(int32Out, int32Value);
 
+    const int32_t wireValue = 0x12345678;
+    ASSERT_EQ(mApi->SetSignalValue("typed_wire_int32", wireValue, channel), 0);
+    std::vector<uint8_t> wireBytes;
+    ASSERT_EQ(mApi->GetSignalValue("typed_wire_int32", wireBytes, channel), 0);
+    const std::vector<uint8_t> expectedWireBytes{0x12, 0x34, 0x56, 0x78};
+    EXPECT_EQ(wireBytes, expectedWireBytes);
+
     const uint32_t uint32Value = 4200000000U;
     uint32_t uint32Out = 0;
     ASSERT_EQ(mApi->SetSignalValue("typed_uint32", uint32Value, channel), 0);
@@ -391,6 +404,81 @@ TEST_F(External_SignalBusInterface, SetGetTypedValues) {
     ASSERT_EQ(mApi->SetSignalValue("typed_double", doubleValue, channel), 0);
     ASSERT_EQ(mApi->GetSignalValue("typed_double", doubleOut, channel), 0);
     EXPECT_EQ(doubleOut, doubleValue);
+}
+
+// 用例说明：类型化读取遇到宽度不符时失败且不改写输出，空值和单字节布尔值保持一致。
+TEST_F(External_SignalBusInterface, TypedReadWidthAndEmptyValueContracts) {
+    const std::string channel = "width_contract_ch";
+    const std::string widthKey = "width_contract_key";
+    const std::vector<uint8_t> threeBytes{0x12, 0x34, 0x56};
+    ASSERT_EQ(mApi->SetSignalValue(widthKey, threeBytes, channel), 0);
+
+    int32_t intValue = 123456;
+    EXPECT_EQ(mApi->GetSignalValue(widthKey, intValue, channel), -1);
+    EXPECT_EQ(intValue, 123456);
+
+    float floatValue = 1.25f;
+    EXPECT_EQ(mApi->GetSignalValue(widthKey, floatValue, channel), -1);
+    EXPECT_FLOAT_EQ(floatValue, 1.25f);
+
+    double doubleValue = 2.5;
+    EXPECT_EQ(mApi->GetSignalValue(widthKey, doubleValue, channel), -1);
+    EXPECT_DOUBLE_EQ(doubleValue, 2.5);
+
+    bool boolValue = true;
+    EXPECT_EQ(mApi->GetSignalValue(widthKey, boolValue, channel), -1);
+    EXPECT_TRUE(boolValue);
+
+    std::string missingText = "unchanged";
+    EXPECT_EQ(mApi->GetSignalValue("missing_width_contract_key", missingText, channel), -1);
+    EXPECT_EQ(missingText, "unchanged");
+    bool missingBool = true;
+    EXPECT_EQ(mApi->GetSignalValue("missing_width_contract_key", missingBool, channel), -1);
+    EXPECT_TRUE(missingBool);
+    int32_t missingInt = 123456;
+    EXPECT_EQ(mApi->GetSignalValue("missing_width_contract_key", missingInt, channel), -1);
+    EXPECT_EQ(missingInt, 123456);
+    float missingFloat = 1.25f;
+    EXPECT_EQ(mApi->GetSignalValue("missing_width_contract_key", missingFloat, channel), -1);
+    EXPECT_FLOAT_EQ(missingFloat, 1.25f);
+    double missingDouble = 2.5;
+    EXPECT_EQ(mApi->GetSignalValue("missing_width_contract_key", missingDouble, channel), -1);
+    EXPECT_DOUBLE_EQ(missingDouble, 2.5);
+    EXPECT_EQ(mApi->UnsubscribeSignals(0), -1);
+
+    const std::vector<uint8_t> emptyValue;
+    ASSERT_EQ(mApi->SetSignalValue("empty_contract_key", emptyValue, channel), 0);
+    std::string textValue = "stale";
+    ASSERT_EQ(mApi->GetSignalValue("empty_contract_key", textValue, channel), 0);
+    EXPECT_TRUE(textValue.empty());
+
+    const std::vector<uint8_t> nonzeroBool{0x02};
+    ASSERT_EQ(mApi->SetSignalValue("bool_nonzero_key", nonzeroBool, channel), 0);
+    boolValue = false;
+    ASSERT_EQ(mApi->GetSignalValue("bool_nonzero_key", boolValue, channel), 0);
+    EXPECT_TRUE(boolValue);
+}
+
+// 用例说明：默认 channel 中空 payload 更新仍触发一次通知，通知字段与写入值一致。
+TEST_F(External_SignalBusInterface, EmptyValueNotificationUsesDefaultChannel) {
+    const std::string key = std::string("empty_notify_") + std::to_string(getpid()) + "_" +
+                            std::to_string(GetMonotonicMs());
+    uint64_t subscriptionId = 0;
+    ASSERT_EQ(mApi->SubscribeSignals({key}, OnSignalEventCallback, subscriptionId,
+                                     {}, NOTIFY_TRIGGER_UPDATE, false), 0);
+    ASSERT_NE(subscriptionId, 0U);
+    ResetNotifyState();
+
+    const std::vector<uint8_t> emptyValue;
+    ASSERT_EQ(mApi->SetSignalValue(key, emptyValue), 0);
+    ASSERT_TRUE(WaitNotifyCountExact(gNotifyCount, 1));
+
+    const std::vector<SNotifyRecord> records = CopyNotifyRecords(false);
+    ASSERT_EQ(records.size(), 1U);
+    EXPECT_TRUE(records[0].channel.empty());
+    EXPECT_EQ(records[0].key, key);
+    EXPECT_TRUE(records[0].value.empty());
+    EXPECT_EQ(mApi->UnsubscribeSignals(subscriptionId), 0);
 }
 
 // 用例说明：同一 key 在默认及不同 channel 中的值相互独立。
@@ -470,17 +558,24 @@ TEST_F(External_SignalBusInterface, ParameterValidation) {
     std::vector<std::string> emptyChannels;
     std::vector<std::string> oneKey;
     oneKey.push_back("param_validation_key");
+    std::vector<std::string> emptyKeyItem(1, "");
 
     EXPECT_NE(mApi->SetSignalValue("", value), 0);
     EXPECT_NE(mApi->GetSignalValue("", out), 0);
     EXPECT_EQ(mApi->SubscribeSignals(emptyKeys, OnSignalEventCallback, subscriptionId, emptyChannels), -1);
     EXPECT_EQ(mApi->SubscribeSignals(oneKey, nullptr, subscriptionId), -1);
+    subscriptionId = 99;
+    EXPECT_EQ(mApi->SubscribeSignals(emptyKeyItem, OnSignalEventCallback, subscriptionId), -1);
+    EXPECT_EQ(subscriptionId, 0U);
 
     ESignalNotifyTrigger invalidTrigger = static_cast<ESignalNotifyTrigger>(NOTIFY_TRIGGER_BUTT);
+    ESignalNotifyTrigger negativeTrigger = static_cast<ESignalNotifyTrigger>(-1);
     EXPECT_EQ(mApi->SubscribeSignals(oneKey, OnSignalEventCallback, subscriptionId, emptyChannels, invalidTrigger, false), -1);
+    EXPECT_EQ(mApi->SubscribeSignals(oneKey, OnSignalEventCallback, subscriptionId, emptyChannels, negativeTrigger, false), -1);
     EXPECT_EQ(mApi->AddSubscribeSignal(0, {{oneKey[0], ""}}), -1);
     EXPECT_EQ(mApi->AddSubscribeSignal(1, {}), -1);
     EXPECT_EQ(mApi->AddSubscribeSignal(1, {{oneKey[0], ""}}, invalidTrigger), -1);
+    EXPECT_EQ(mApi->AddSubscribeSignal(1, {{oneKey[0], ""}}, negativeTrigger), -1);
     EXPECT_EQ(mApi->DelSubscribeSignal(0, {{oneKey[0], ""}}), -1);
     EXPECT_EQ(mApi->DelSubscribeSignal(1, {}), -1);
 }

@@ -68,6 +68,6 @@ if (prop->GetProperties(allProps) == 0) {
 - 接口实现: [PropertyInterface.cpp](../../../PublicAPIs/PropertyInterface.cpp)
 
 ## 4. 要注意什么
+- 属性键命名应遵循 [Property 命名规范](../../03-Standards/Property命名规范.md)。
 - 构造阶段若 `InitializeClientBinder("property_service", ...)` 失败，接口会被置为不可用，后续方法直接返回 -1，参考 [PropertyInterface.cpp:47](../../../PublicAPIs/PropertyInterface.cpp#L47)
 - `GetProperty`失败时， 会返回 `defaultValue`，参考 [PropertyInterface.cpp:98](../../../PublicAPIs/PropertyInterface.cpp#L98)
-

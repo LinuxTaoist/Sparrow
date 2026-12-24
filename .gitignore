@@ -39,7 +39,7 @@ Hardware/*
 
 Tools/gtestreport/*
 !/Tools/gtestreport/gtest_coverage.sh
-!/Tools/gtestreport/gtest_report.sh
+!/Tools/gtestreport/gtest_run.sh
 !/Tools/gtestreport/README.md
 
 Tools/valgrind/*

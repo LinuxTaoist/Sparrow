@@ -101,14 +101,13 @@ TEST_F(External_PropertyInterface, SetGetAndListProperties) {
     EXPECT_EQ(out, value);
 
     std::string missingValue;
-    int missingRet = mApi->GetProperty(MakeUniquePropertyKey(), missingValue, "fallback");
-    ASSERT_TRUE(missingRet == 0 || missingRet == -1);
-    if (missingRet == 0) {
-        EXPECT_EQ(missingValue, "fallback");
-    }
+    EXPECT_EQ(mApi->GetProperty(MakeUniquePropertyKey(), missingValue, "fallback"), -1);
+    EXPECT_EQ(missingValue, "fallback");
 
     std::map<std::string, std::string> properties;
+    properties["stale_entry"] = "stale";
     ASSERT_EQ(mApi->GetProperties(properties), 0);
+    EXPECT_EQ(properties.find("stale_entry"), properties.end());
     ASSERT_TRUE(properties.find(key) != properties.end());
     EXPECT_EQ(properties[key], value);
 
@@ -219,33 +218,25 @@ TEST_F(External_PropertyInterface, ParameterCombinationRobustness) {
         GTEST_SKIP() << "Property service unavailable in current environment.";
     }
 
-    std::vector<std::string> keys;
-    keys.push_back("");
-    keys.push_back("k");
-    keys.push_back(MakeUniquePropertyKey());
-    keys.push_back(std::string(256, 'k'));
+    std::string key31 = MakeUniquePropertyKey().substr(0, 31);
+    key31.resize(31, 'x');
+    const std::string key32 = key31 + "x";
+    const std::string value63(63, 'v');
+    const std::string value64(64, 'x');
 
-    std::vector<std::string> values;
-    values.push_back("");
-    values.push_back("v");
-    values.push_back(std::string("value_") + MakeUniquePropertyKey());
-    values.push_back(std::string(512, 'x'));
+    ASSERT_EQ(mApi->SetProperty(key31, value63), 0);
+    std::string out;
+    ASSERT_EQ(mApi->GetProperty(key31, out, "fallback"), 0);
+    EXPECT_EQ(out, value63);
 
-    const int64_t maxCallMs = 3000;
-    for (size_t i = 0; i < keys.size(); ++i) {
-        for (size_t j = 0; j < values.size(); ++j) {
-            int64_t startMs = GetMonotonicMs();
-            int32_t setRet = mApi->SetProperty(keys[i], values[j]);
-            EXPECT_LE(setRet, 0);
-            EXPECT_LT(GetMonotonicMs() - startMs, maxCallMs);
+    ASSERT_EQ(mApi->SetProperty(key31, ""), 0);
+    ASSERT_EQ(mApi->GetProperty(key31, out, "fallback"), 0);
+    EXPECT_TRUE(out.empty());
 
-            std::string out;
-            startMs = GetMonotonicMs();
-            int32_t getRet = mApi->GetProperty(keys[i], out, "fallback");
-            EXPECT_LE(getRet, 0);
-            EXPECT_LT(GetMonotonicMs() - startMs, maxCallMs);
-        }
-    }
+    EXPECT_EQ(mApi->SetProperty(key32, "v"), -1);
+    EXPECT_EQ(mApi->SetProperty(key31, value64), -1);
+    ASSERT_EQ(mApi->GetProperty(key31, out, "fallback"), 0);
+    EXPECT_TRUE(out.empty());
 }
 
 // 用例说明：同一进程多线程并发读写属性，接口应稳定且不死锁。

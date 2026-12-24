@@ -29,6 +29,7 @@ PropertiesSrv 是 Sparrow 的属性管理服务，负责属性加载、读写、
 - [system.prop](../../../../Configs/General/system.prop)
 
 ## 4. 要注意什么
+- 新增属性键时应遵循 [Property 命名规范](../../../03-Standards/Property命名规范.md)。
 - PropertiesSrv 基于 SharedBinaryTree 共享内存结构，默认最大容量是 128KB。
 - 属性加载顺序是 default -> system -> vendor -> persist，后加载可覆盖先加载。
 - `ro.` 前缀属性在已存在时不允许被修改。

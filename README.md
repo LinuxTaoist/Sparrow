@@ -7,16 +7,36 @@
 
 ## ✨ 功能亮点
 
+### 基础功能
+
 | 功能 | 功能概述 |
 | --- | --- |
-| [事件驱动](Docs/01-Overview/功能概览.md) | 基于 `Epoll` 统一处理 IO、定时器、信号和任务事件，适合高并发设备服务。 |
-| [服务通信](Docs/02-Design/Components/Basics/MediatorSrv.md) | 提供 `Binder`、消息队列和事件分发能力，支持模块间解耦与协作。 |
-| [服务管理](Docs/02-Design/Components/Basics/ServiceManagerSrv.md) | 管理服务生命周期、状态、守护与恢复，提高系统稳定性。 |
-| [配置管理](Docs/02-Design/Components/Basics/ConfigManagerSrv.md) | 统一管理运行参数、配置加载和动态配置能力。 |
-| [属性管理](Docs/02-Design/Components/Basics/PropertiesSrv.md) | 统一管理运行状态、属性更新和状态观测。 |
-| [日志调试](Docs/02-Design/Components/Basics/LogManagerSrv.md) | 提供日志输出、调试节点和诊断入口，便于快速定位问题。 |
-| [平台适配](Docs/01-Overview/系统架构.md) | 通过 `Hardware/` 与 `Platform/` 分层处理平台差异，降低移植成本。 |
-| [测试示例](TestCase/README.md) | 提供单元测试、性能测试和示例程序，便于工程验证与扩展。 |
+| [事件驱动](Docs/01-Overview/功能概览.md) | 基于 `Epoll` 统一处理 IO、定时器、信号和任务事件。 |
+| [服务管理](Docs/02-Design/Components/Basics/ServiceManagerSrv.md) | 管理服务生命周期与运行状态，支持服务守护、异常恢复和退出管理。 |
+| [IPC 通信](Docs/02-Design/Components/Basics/MediatorSrv.md) | 通过消息队列在模块间异步传递消息，支持单播和广播。 |
+| [RPC 通信](UtilModules/Binder/README.md) | 基于 Unix Domain Socket 和自定义二进制帧协议实现类 Binder 跨进程通信，支持请求-应答、单向请求、事件推送和服务死亡通知。 |
+| [配置管理](Docs/02-Design/Components/Basics/ConfigManagerSrv.md) | 管理类型化配置与不同作用域，支持配置持久化和备份。 |
+| [属性管理](Docs/02-Design/Components/Basics/PropertiesSrv.md) | 提供属性读写、持久化和变更通知能力。 |
+| [日志管理](Docs/02-Design/Components/Basics/LogManagerSrv.md) | 提供统一日志接口与后台管理，支持日志筛选、轮转和归档。 |
+| [定时服务](Docs/02-Design/Components/Basics/TimeManagerSrv.md) | 支持延迟、周期和超时消息投递。 |
+
+### 辅助功能
+
+| 功能 | 功能概述 |
+| --- | --- |
+| [调试节点](Docs/02-Design/Core/SprDebugNode.md) | 通过命名管道接收调试命令，可查询进程及线程池状态、调整日志级别并执行自定义命令。 |
+| [TCP 远程终端](Docs/02-Design/Debug/RShellX.md) | 将设备 Shell 通过 TCP 提供给调试端，支持 `nc` 等工具连接（仅用于可信网络）。 |
+| [HTTP 设备调试界面](Docs/02-Design/Debug/HttpUISrv.md) | 通过浏览器查看设备状态、队列和事件，并使用网页终端（仅用于可信网络）。 |
+| [属性查询与设置](Docs/02-Design/Debug/Property.md) | 使用 `getprop` 和 `setprop` 查询或修改运行时属性。 |
+| [交互式系统诊断](Docs/02-Design/Debug/InfraWatch.md) | 在终端查询队列、状态事件和配置，执行电源、定时器及远程 Shell 等调试操作。 |
+| [通信报文解析工具](Docs/02-Design/Debug/ProtoDump.md) | 按协议结构解析十六进制或二进制报文，查看字段位置和原始数据。 |
+| [状态监控](Docs/02-Design/Components/Basics/StatusMonitorSrv.md) | 接收并查询模块上报的状态与错误事件，支持按模块、级别、错误码和文本筛选。 |
+| [信号总线](Docs/02-Design/Components/Basics/SignalBusSrv.md) | 支持按 channel/key 跨进程读写信号值及订阅变更通知。 |
+| [电源管理](Docs/02-Design/Components/Basics/PowerManagerSrv.md) | 管理设备电源状态转换，并向模块分发电源事件。 |
+| [测试报告](Tools/gtestreport/README.md) | 汇总测试结果并生成 HTML 报告；覆盖率报告需启用覆盖率编译，目前支持 Default/Ubuntu。 |
+| [代码质量检查](Tools/README.md) | 提供 `cppcheck` 静态分析和 Valgrind 内存检查入口。 |
+| [性能基准测试](TestCase/Benchmark/README.md) | 对消息队列、Binder、日志等场景进行吞吐量和延迟测试。 |
+| [设备调试工具](3rdParty/README.md) | 可选集成目标设备端 `GDB`、`strace` 和 `i2c-tools`，用于调试与问题排查。 |
 
 ## 🚀 快速开始
 
@@ -34,13 +54,14 @@ cd Build
 
 ### 3. 运行
 ```bash
-cd Release/Bin
+cd Release/Default/Bin
+source ./env_setup.sh
 ./servicemanagersrv
 ```
 
 ### 4. 查看日志
 ```bash
-tail -f /tmp/sprlog/sparrow.log
+tail -f /tmp/sprlog/main/main*.log
 ```
 
 ## 🧩 工程目录
