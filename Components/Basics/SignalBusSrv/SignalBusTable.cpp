@@ -542,6 +542,7 @@ bool SignalBusTable::HasSubscriberRules(uint64_t subscriberId) const {
 }
 
 uint64_t SignalBusTable::GenerateRuleId() {
+    std::lock_guard<std::mutex> lock(mRuleIdMutex);
     uint64_t id = 0;
     do {
         id = ++mNextRuleId;

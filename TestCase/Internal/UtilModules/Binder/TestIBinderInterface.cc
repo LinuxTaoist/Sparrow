@@ -28,7 +28,7 @@ enum IBinderTestCommand : int32_t {
     BINDER_TEST_RPC_MULTIPLY,
 };
 
-std::atomic<uint64_t> gNameIndex(0);
+std::atomic<uint32_t> gNameIndex(0);
 std::atomic<int32_t> gEventCount(0);
 std::atomic<uint32_t> gLastEvent(0);
 std::atomic<int32_t> gCallbackDeInitStatus(1);

@@ -62,7 +62,7 @@ add_executable              (BinTestInternal ${SRC_TEST_INTERNAL_PATH})
 target_include_directories  (BinTestInternal PRIVATE ${PROJECT_PATH}/3rdParty/googletest/include ${TEST_INTERNAL_APPEND_INCS})
 set_target_properties       (BinTestInternal PROPERTIES OUTPUT_NAME "test_internal")
 target_link_libraries       (BinTestInternal c LibSprLog LibEpollEvent LibCodecX LibHeartbeat LibIniParser LibSqliteAdapter LibBinder
-                                             gtest gtest_main pthread rt dl atomic ${TEST_INTERNAL_APPEND_LIBS})
+                                             gtest gtest_main pthread rt dl ${TEST_INTERNAL_APPEND_LIBS})
 add_dependencies            (BinTestInternal LibSprLog LibEpollEvent LibCodecX LibHeartbeat LibIniParser
                                              LibSqliteAdapter LibBinder ${TEST_INTERNAL_APPEND_DEPS})
 add_test                    (NAME test_internal COMMAND BinTestInternal)

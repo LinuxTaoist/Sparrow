@@ -10,5 +10,5 @@ target_include_directories  (BinSignalBusSrv PRIVATE    ${PROJECT_PATH}/Util
                                                         ${PROJECT_PATH}/PublicAPIs
                                                         ${PROJECT_PATH}/UtilModules/Binder
                                                         ${PROJECT_PATH}/UtilModules/EpollEventHandler)
-target_link_libraries       (BinSignalBusSrv pthread dl LibSprCore LibSprMain LibBinder atomic)
+target_link_libraries       (BinSignalBusSrv pthread dl LibSprCore LibSprMain LibBinder)
 add_dependencies            (BinSignalBusSrv LibSprCore LibSprMain LibBinder)

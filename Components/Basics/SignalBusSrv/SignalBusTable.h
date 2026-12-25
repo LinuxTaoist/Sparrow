@@ -19,7 +19,6 @@
 #include <vector>
 #include <string>
 #include <stdint.h>
-#include <atomic>
 #include "CommonTypeDefs.h"
 
 class SignalBusTable {
@@ -175,7 +174,8 @@ private:
 private:
     mutable std::mutex mSignalMutex;
     mutable std::mutex mRuleMutex;
-    std::atomic<uint64_t> mNextRuleId;
+    std::mutex mRuleIdMutex;
+    uint64_t mNextRuleId;
 
     // table 1: signal store table, key = channel/key, value = current bytes
     SignalTableType mSignalStore;
