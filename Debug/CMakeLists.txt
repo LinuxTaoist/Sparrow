@@ -9,13 +9,6 @@ include_directories         (${PROJECT_PATH}/PublicAPIs)
 include_directories         (${PROJECT_PATH}/UtilModules/EpollEventHandler)
 include_directories         (${PROJECT_PATH}/UtilModules/HTTP)
 
-## Bin logshow
-aux_source_directory        (${PROJECT_PATH}/Util               SRC_BIN_LOGSHOW)
-aux_source_directory        (${SRC_DEBUG_PATH}/LogShow          SRC_BIN_LOGSHOW)
-add_executable              (BinLogShow ${SRC_BIN_LOGSHOW})
-set_target_properties       (BinLogShow PROPERTIES OUTPUT_NAME  "logshow")
-target_link_libraries       (BinLogShow pthread rt c dl)
-
 ## Bin infrawatch
 aux_source_directory        (${PROJECT_PATH}/Util               SRC_INFRA_WATCH_PATH)
 aux_source_directory        (${SRC_DEBUG_PATH}/InfraWatch       SRC_INFRA_WATCH_PATH)
@@ -48,14 +41,14 @@ set_target_properties       (BinRShellX PROPERTIES OUTPUT_NAME  "rshellx")
 target_link_libraries       (BinRShellX c LibEpollEvent LibSprLog rt pthread dl util)
 add_dependencies            (BinRShellX LibEpollEvent LibSprLog)
 
-## Bin propdump
+## Bin protodump
 aux_source_directory        (${SRC_DEBUG_PATH}/ProtoDump        SRC_PROTO_DUMP_PATH)
 aux_source_directory        (${PROJECT_PATH}/UtilModules/CodecX SRC_PROTO_DUMP_PATH)
-add_executable              (BinPropDump ${SRC_PROTO_DUMP_PATH})
-target_include_directories  (BinPropDump PRIVATE ${PROJECT_PATH}/UtilModules/CodecX)
-set_target_properties       (BinPropDump PROPERTIES OUTPUT_NAME "propdump")
+add_executable              (BinProtoDump ${SRC_PROTO_DUMP_PATH})
+target_include_directories  (BinProtoDump PRIVATE ${PROJECT_PATH}/UtilModules/CodecX)
+set_target_properties       (BinProtoDump PROPERTIES OUTPUT_NAME "protodump")
 
-## Bin HttpUISrv
+## Bin huisrv
 aux_source_directory        (${PROJECT_PATH}/Util               SRC_HTTP_DEBUG_PATH)
 aux_source_directory        (${SRC_DEBUG_PATH}/HttpUISrv        SRC_HTTP_DEBUG_PATH)
 aux_source_directory        (${PROJECT_PATH}/UtilModules/HTTP   SRC_HTTP_DEBUG_PATH)
@@ -63,3 +56,10 @@ add_executable              (BinHttpUISrv ${SRC_HTTP_DEBUG_PATH})
 set_target_properties       (BinHttpUISrv PROPERTIES OUTPUT_NAME "huisrv")
 target_link_libraries       (BinHttpUISrv LibSprCore LibMediatorAPI LibStatusMonitorAPI rt pthread dl util)
 add_dependencies            (BinHttpUISrv LibSprCore LibMediatorAPI LibStatusMonitorAPI)
+
+## Bin sigview
+set(SRC_BIN_SIGVIEW         ${SRC_DEBUG_PATH}/SignalView/main_sigview.cpp)
+add_executable              (BinSigView ${SRC_BIN_SIGVIEW})
+set_target_properties       (BinSigView PROPERTIES OUTPUT_NAME "sigview")
+target_link_libraries       (BinSigView c LibSignalBusAPI pthread)
+add_dependencies            (BinSigView LibSignalBusAPI)

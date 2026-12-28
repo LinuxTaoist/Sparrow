@@ -1,7 +1,7 @@
 # ProtoDump
 
 ## 1. 这是做什么的
-ProtoDump 对应的命令行工具名为 `propdump`，使用 CodecX 的 JSON 配置描述协议结构，并按配置解析和展示报文字段。
+ProtoDump 对应的命令行工具名为 `protodump`，使用 CodecX 的 JSON 配置描述协议结构，并按配置解析和展示报文字段。
 
 当前提供以下功能：
 - 检查并打印 JSON 配置中的协议结构。
@@ -9,18 +9,18 @@ ProtoDump 对应的命令行工具名为 `propdump`，使用 CodecX 的 JSON 配
 - 支持十六进制文本和原始二进制数据文件。
 
 ## 2. 什么时候会用到
-开发或排查 CodecX 协议配置时，需要检查字段定义，或查看报文中各字段的字节范围和解析结果时，可使用 `propdump`。
+开发或排查 CodecX 协议配置时，需要检查字段定义，或查看报文中各字段的字节范围和解析结果时，可使用 `protodump`。
 
 ## 3. 怎么用
 ### 3.1 启动工具
 
-默认平台配置开启了 `BUILD_DEBUG`，ProtoDump 对应构建目标 `BinPropDump`，生成的可执行文件名为 `propdump`。在目标设备的 Bin 目录运行：
+默认平台配置开启了 `BUILD_DEBUG`，ProtoDump 对应构建目标 `BinProtoDump`，生成的可执行文件名为 `protodump`。在目标设备的 Bin 目录运行：
 
 ```text
 cd Release/Default/Bin
-./propdump <配置文件.json>
-./propdump <配置文件.json> <数据文件>
-./propdump <配置文件.json> <数据文件> --debug
+./protodump <配置文件.json>
+./protodump <配置文件.json> <数据文件>
+./protodump <配置文件.json> <数据文件> --debug
 ```
 
 尖括号内容是占位符，执行前替换为实际文件路径。仅传配置文件时打印结构；同时传入数据文件时按配置解析报文；`--debug` 用于输出 CodecX 调试日志。配置节点类型、长度模式等格式请参考 [CodecX README](../../../UtilModules/CodecX/README.md)。

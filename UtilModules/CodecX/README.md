@@ -9,7 +9,7 @@ CodecX 是一个基于 C++11 的配置驱动协议解析模块，适用于嵌入
 - 支持静态字段、动态字段、多级嵌套、变长字段、条件字段
 - 支持相对路径、绝对路径、固定长度三种长度引用方式
 - 支持简单公式运算，可表达剩余长度、条件反转等场景
-- 自带 `propdump` 工具，可直接校验配置并解析报文
+- 自带 `protodump` 工具，可直接校验配置并解析报文
 - 支持十六进制文本和原始二进制两类输入文件
 
 ## 2. 整体模型
@@ -31,13 +31,13 @@ CodecX 的协议树包含两类节点：
 ### 3.1 最小使用流程
 
 1. 写一份 JSON 协议配置
-2. 用 `propdump` 检查配置结构
+2. 用 `protodump` 检查配置结构
 3. 输入报文数据并查看结果
 
 命令格式如下：
 
 ```shell
-./propdump <config_path> [bytes_path] [option]
+./protodump <config_path> [bytes_path] [option]
 ```
 
 说明：
@@ -50,16 +50,16 @@ CodecX 的协议树包含两类节点：
 
 ```shell
 # 仅检查配置
-./propdump proto_config.json
+./protodump proto_config.json
 
 # 解析十六进制文本文件
-./propdump proto_config.json proto_bytes.txt
+./protodump proto_config.json proto_bytes.txt
 
 # 解析原始二进制文件
-./propdump proto_config.json proto_bytes.bin
+./protodump proto_config.json proto_bytes.bin
 
 # 打开调试日志
-./propdump proto_config.json proto_bytes.txt --debug
+./protodump proto_config.json proto_bytes.txt --debug
 ```
 
 ### 3.2 一个完整的最小示例
@@ -530,12 +530,12 @@ CodecX 的协议树包含两类节点：
 }
 ```
 
-## 7. propdump 使用说明
+## 7. protodump 使用说明
 
 ### 7.1 配置检查
 
 ```shell
-./propdump proto_config.json
+./protodump proto_config.json
 ```
 
 重点检查：
@@ -547,7 +547,7 @@ CodecX 的协议树包含两类节点：
 ### 7.2 数据解析
 
 ```shell
-./propdump proto_config.json proto_bytes.txt
+./protodump proto_config.json proto_bytes.txt
 ```
 
 输入文件支持：
@@ -560,7 +560,7 @@ CodecX 会自动判断输入是十六进制文本还是原始二进制，再转�
 ### 7.3 调试日志
 
 ```shell
-./propdump proto_config.json proto_bytes.txt --debug
+./protodump proto_config.json proto_bytes.txt --debug
 ```
 
 调试日志适合定位：

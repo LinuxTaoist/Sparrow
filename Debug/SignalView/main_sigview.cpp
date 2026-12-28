@@ -2,10 +2,10 @@
  *---------------------------------------------------------------------------------------------------------------------
  *  @copyright Copyright (c) 2026  <dx_65535@163.com>.
  *
- *  @file       : 16_DebugSignalBus.cc
+ *  @file       : main_sigview.cpp
  *  @author     : Sparrow Team
  *  @version    : 1.0
- *  @brief      : SignalBus API usage and live signal monitor.
+ *  @brief      : SignalBus client monitor and interactive data viewer.
  *  @date       : 2026/12/15
  *---------------------------------------------------------------------------------------------------------------------
  */
@@ -246,8 +246,8 @@ void PrintUsage(const char* program) {
             "  help, quit\n"
             "\n"
             "Examples:\n"
-            "  16_signalbus -c test -k name1 -k name2\n"
-            "  16_signalbus -a -k name\n"
+            "  sigview -c test -k name1 -k name2\n"
+            "  sigview -a -k name\n"
             "  set -c test -k name -sv kangkang\n"
             "  set -c test -k data -hv 39f278\n"
             "  set -c test -k name1 -sv kangkang -k name2 -sv kangkang\n"
