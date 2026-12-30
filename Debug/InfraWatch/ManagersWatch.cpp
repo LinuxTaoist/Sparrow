@@ -55,6 +55,7 @@ void ManagersWatch::Menu(char input) {
             break;
         }
         default:
+            Usage();
             break;
     }
 }

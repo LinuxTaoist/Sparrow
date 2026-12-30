@@ -57,11 +57,13 @@ void PowerManagerWatch::Menu(char input) {
             PowerManagerInterface::GetInstance()->PowerOff();
             break;
         }
-        case 'q': {
+        case 'q':
+        case 'Q': {
             PowerManagerInterface::GetInstance()->Deinit();
             break;
         }
         default:
+            Usage();
             break;
     }
 }

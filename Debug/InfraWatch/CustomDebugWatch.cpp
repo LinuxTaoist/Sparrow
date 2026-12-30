@@ -82,9 +82,11 @@ void CustomDebugWatch::Menu(char input) {
             break;
         }
         case 'q': {
+        case 'Q':
             break;
         }
         default:
+            Usage();
             break;
     }
 }

@@ -97,7 +97,7 @@ int SprMediatorInterface::Deinit() {
 
 int SprMediatorInterface::GetAllMQStatus(std::vector<SMQueueDetails>& mqAttrVec) {
     if (!mEnable || !pIBinder) {
-        SPR_LOGE("Property is disable!\n");
+        SPR_LOGE("Not initialized!\n");
         return -1;
     }
 
@@ -142,7 +142,7 @@ int SprMediatorInterface::GetAllMQStatus(std::vector<SMQueueDetails>& mqAttrVec)
 
 std::string SprMediatorInterface::GetSigalName(int sig) {
     if (!mEnable || !pIBinder) {
-        SPR_LOGE("Property is disable!\n");
+        SPR_LOGE("Not initialized!\n");
         return "";
     }
 

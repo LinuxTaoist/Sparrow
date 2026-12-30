@@ -64,10 +64,12 @@ void StatusMonitorWatch::Menu(char input) {
             HandleGetEvent();
             break;
         }
-        case 'q': {
+        case 'q':
+        case 'Q': {
             break;
         }
         default:
+            Usage();
             break;
     }
 }

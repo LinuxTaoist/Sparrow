@@ -24,14 +24,14 @@ MediatorWatch& MediatorWatch::GetInstance() {
 void MediatorWatch::SetUp() {
     SprMediatorInterface* pMediator = SprMediatorInterface::GetInstance();
     if (pMediator == nullptr || pMediator->Init() != 0) {
-        SPR_LOG("Mediator init failed\n");
+        SPR_LOG("Mediator init failed!\n");
     }
 }
 
 void MediatorWatch::TearDown() {
     SprMediatorInterface* pMediator = SprMediatorInterface::GetInstance();
     if (pMediator != nullptr) {
-        (void)pMediator->Deinit();
+        pMediator->Deinit();
     }
 }
 
@@ -52,10 +52,12 @@ void MediatorWatch::Menu(char input) {
             ShowSignalName();
             break;
         }
+        case 'q':
         case 'Q': {
             break;
         }
         default: {
+            Usage();
             break;
         }
     }

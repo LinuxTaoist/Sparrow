@@ -24,6 +24,7 @@
 
 | 功能 | 功能概述 |
 | --- | --- |
+| [模块编译](Build/ReadMe.md) | 支持增量编译、全量重编，以及按目标编译指定模块及其依赖。 |
 | [调试节点](Docs/02-Design/Core/SprDebugNode.md) | 通过命名管道接收调试命令，可查询进程及线程池状态、调整日志级别并执行自定义命令。 |
 | [远程终端](Docs/02-Design/Debug/RShellX.md) | 将设备 Shell 通过 TCP 提供给调试端，支持 `nc` 等工具连接（仅用于可信网络）。 |
 | [网页调试](Docs/02-Design/Debug/HttpUISrv.md) | 通过网页终端显示设备状态。 |

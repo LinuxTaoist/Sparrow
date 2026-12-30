@@ -14,8 +14,8 @@
 void BaseWatch::Entry() {
     char input = 0;
     SetUp();
+    Usage();
     do {
-        Usage();
         input = InfraWatch::WaitUserInputWithoutEnter();
         Menu(input);
     } while (input != 'q' && input != 'Q');

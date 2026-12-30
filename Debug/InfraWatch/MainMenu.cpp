@@ -57,6 +57,7 @@ char MainMenu::Menu(char input) {
             break;
         }
         default:
+            Usage();
             break;
     }
 

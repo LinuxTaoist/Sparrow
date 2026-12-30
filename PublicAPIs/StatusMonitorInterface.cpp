@@ -65,7 +65,7 @@ int StatusMonitorInterface::Init() {
 
     int32_t ret = pIBinder->GetService(SRV_NAME_STATUS_MONITOR);
     if (ret != BINDER_STATUS_OK) {
-        SPR_LOGE("GetService failed: %d\n", ret);
+        SPR_LOGE("GetService failed! ret = %d\n", ret);
         mEnable = false;
         return -1;
     }
@@ -86,7 +86,7 @@ int StatusMonitorInterface::Deinit() {
 
     int32_t ret = pIBinder->ReleaseService();
     if (ret != BINDER_STATUS_OK) {
-        SPR_LOGE("ReleaseService failed: %d\n", ret);
+        SPR_LOGE("ReleaseService failed! ret = %d\n", ret);
         return -1;
     }
 

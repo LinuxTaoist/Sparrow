@@ -81,10 +81,12 @@ void ConfigManagerWatch::Menu(char input) {
             HandleBackup();
             break;
         }
+        case 'q':
         case 'Q': {
             break;
         }
         default:
+            Usage();
             break;
     }
 }

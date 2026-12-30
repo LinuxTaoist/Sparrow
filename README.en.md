@@ -24,6 +24,7 @@
 
 | Feature | Description |
 | --- | --- |
+| [Module builds](Build/ReadMe.md) | Supports incremental builds, full rebuilds, and building selected modules with their dependencies by target. |
 | [Debug commands](Docs/02-Design/Core/SprDebugNode.md) | Accepts commands through named pipes. Check process and thread-pool status, change log levels, or run custom commands. |
 | [Remote shell](Docs/02-Design/Debug/RShellX.md) | Provides the device shell to a debugging client over TCP. Connect with tools such as `nc`; use only on trusted networks. |
 | [Web debugging](Docs/02-Design/Debug/HttpUISrv.md) | Shows device status in a web terminal. |
